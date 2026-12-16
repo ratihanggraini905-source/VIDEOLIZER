@@ -189,6 +189,34 @@ private fun BerandaVideolizer() {
                         Text("Pasangan ${index + 1}", color = Emas, fontWeight = FontWeight.Bold)
                         Text("♫  ${lagu[index].nama}", color = Putih, fontSize = 13.sp)
                         Text("▧  ${visual[index].nama}", color = Abu, fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (index > 0) {
+                                        val song = lagu.removeAt(index)
+                                        lagu.add(index - 1, song)
+                                        val image = visual.removeAt(index)
+                                        visual.add(index - 1, image)
+                                    }
+                                },
+                                enabled = index > 0
+                            ) { Text("Naik", fontSize = 10.sp) }
+                            OutlinedButton(
+                                onClick = {
+                                    if (index < jumlahPasangan - 1) {
+                                        val song = lagu.removeAt(index)
+                                        lagu.add(index + 1, song)
+                                        val image = visual.removeAt(index)
+                                        visual.add(index + 1, image)
+                                    }
+                                },
+                                enabled = index < jumlahPasangan - 1
+                            ) { Text("Turun", fontSize = 10.sp) }
+                            OutlinedButton(onClick = {
+                                lagu.removeAt(index)
+                                visual.removeAt(index)
+                            }) { Text("Hapus", fontSize = 10.sp) }
+                        }
                     }
                 }
             }
