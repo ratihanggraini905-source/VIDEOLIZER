@@ -79,7 +79,6 @@ private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
     var timelineEditorAktif by remember { mutableStateOf(false) }
-    var previewAktif by remember { mutableStateOf(false) }
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var progresEkspor by remember { mutableStateOf(0) }
@@ -142,6 +141,26 @@ private fun BerandaVideolizer() {
             modifier = Modifier.fillMaxWidth().height(560.dp),
             showTransportControls = true
         )
+
+        Text("TOOLS BERANDA", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Button(
+            onClick = { bukaStudioVisualizer = true },
+            colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { Text("Buka Studio Visualizer") }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            OutlinedButton(onClick = { timelineEditorAktif = true }, modifier = Modifier.weight(1f)) {
+                Text("Timeline", color = Putih, fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = { editorAktif = "teks" }, modifier = Modifier.weight(1f)) {
+                Text("Editor Teks", color = Putih, fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = { editorAktif = "visual" }, modifier = Modifier.weight(1f)) {
+                Text("Editor Visual", color = Putih, fontSize = 11.sp)
+            }
+        }
+
 
         OutlinedTextField(
             value = judulProyek,
@@ -278,30 +297,6 @@ private fun BerandaVideolizer() {
         }
 
         Spacer(Modifier.height(10.dp))
-        Text("Editor dan efek", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        OutlinedButton(
-            onClick = { previewAktif = true },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) { Text("Buka Layar Pratinjau", color = Putih) }
-
-        Button(
-            onClick = { bukaStudioVisualizer = true },
-            colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) { Text("Buka Studio Visualizer") }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            OutlinedButton(onClick = { timelineEditorAktif = true }, modifier = Modifier.weight(1f)) {
-                Text("Timeline", color = Putih, fontSize = 11.sp)
-            }
-            OutlinedButton(onClick = { editorAktif = "teks" }, modifier = Modifier.weight(1f)) {
-                Text("Editor Teks", color = Putih, fontSize = 11.sp)
-            }
-            OutlinedButton(onClick = { editorAktif = "visual" }, modifier = Modifier.weight(1f)) {
-                Text("Editor Visual", color = Putih, fontSize = 11.sp)
-            }
-        }
-
         Button(
             onClick = {
                 if (lagu.isEmpty() || lagu.size != visual.size) {
@@ -394,17 +389,6 @@ private fun BerandaVideolizer() {
             )
         }
 
-        if (previewAktif) {
-            Dialog(onDismissRequest = { previewAktif = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                VideoPreviewScreen(
-                    pairs = (0 until jumlahPasangan).map { index -> PreviewMediaPair(lagu[index].uri, visual[index].uri, lagu[index].nama, visual[index].nama) },
-                    onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
-                    onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
-                    onClose = { previewAktif = false },
-                    showTransportControls = false
-                )
-            }
-        }
         if (timelineEditorAktif) {
             Dialog(
                 onDismissRequest = { timelineEditorAktif = false },
