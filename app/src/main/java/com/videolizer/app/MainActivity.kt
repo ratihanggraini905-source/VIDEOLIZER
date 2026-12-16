@@ -315,7 +315,7 @@ private fun BerandaVideolizer() {
                 onDismissRequest = { bukaStudioVisualizer = false },
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                VisualizerStudioScreen(onKembali = { bukaStudioVisualizer = false })
+                VisualizerStudioScreen(onKembali = { bukaStudioVisualizer = false }, audioUri = lagu.firstOrNull()?.uri)
             }
         }
         if (editorAktif != null) {
