@@ -44,7 +44,7 @@ object VideoExportEngine {
 
     @Volatile private var activeTransformer: Transformer? = null
 
-    data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String, val pengaturan: PengaturanEditorKlip? = null)
+    data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String, val pengaturan: PengaturanEditorKlip? = null, val trimStartMs: Long = 0L, val trimEndMs: Long = 0L)
 
     fun export(
         context: Context,
@@ -77,7 +77,21 @@ object VideoExportEngine {
                     "Durasi lagu ke-${index + 1} tidak dapat dibaca. Pastikan berkas audio dapat dibuka."
                 }
 
-                val audioMedia = MediaItem.fromUri(pair.audio)
+                val trimStartMs = pair.trimStartMs.coerceIn(0L, (audioDurationMs - 1000L).coerceAtLeast(0L))
+                val trimEndMs = (if (pair.trimEndMs <= 0L) audioDurationMs else pair.trimEndMs)
+                    .coerceIn((trimStartMs + 1000L).coerceAtMost(audioDurationMs), audioDurationMs)
+                val clipDurationMs = trimEndMs - trimStartMs
+                require(clipDurationMs >= 1000L) { "Rentang potong lagu ke-${index + 1} terlalu pendek." }
+
+                val audioMedia = MediaItem.Builder()
+                    .setUri(pair.audio)
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(trimStartMs)
+                            .setEndPositionMs(trimEndMs)
+                            .build()
+                    )
+                    .build()
                 audioItems += EditedMediaItem.Builder(audioMedia)
                     .setRemoveVideo(true)
                     .build()
@@ -86,7 +100,7 @@ object VideoExportEngine {
                 if (mime.startsWith("image/")) {
                     val still = MediaItem.Builder()
                         .setUri(pair.visual)
-                        .setImageDurationMs(audioDurationMs)
+                        .setImageDurationMs(clipDurationMs)
                         .build()
                     videoItems += EditedMediaItem.Builder(still)
                         .setFrameRate(30)
@@ -98,15 +112,16 @@ object VideoExportEngine {
                         "Durasi video visual ke-${index + 1} tidak dapat dibaca."
                     }
 
-                    var remainingMs = audioDurationMs
+                    var remainingMs = clipDurationMs
+                    var visualStartMs = trimStartMs % sourceDurationMs
                     while (remainingMs > 0L) {
-                        val segmentMs = minOf(sourceDurationMs, remainingMs)
+                        val segmentMs = minOf(sourceDurationMs - visualStartMs, remainingMs)
                         val clip = MediaItem.Builder()
                             .setUri(pair.visual)
                             .setClippingConfiguration(
                                 MediaItem.ClippingConfiguration.Builder()
-                                    .setStartPositionMs(0L)
-                                    .setEndPositionMs(segmentMs)
+                                    .setStartPositionMs(visualStartMs)
+                                    .setEndPositionMs(visualStartMs + segmentMs)
                                     .build()
                             )
                             .build()
@@ -116,6 +131,7 @@ object VideoExportEngine {
                             .setEffects(createEffects(pair.pengaturan))
                             .build()
                         remainingMs -= segmentMs
+                        visualStartMs = 0L
                     }
                 } else {
                     throw IllegalArgumentException(
