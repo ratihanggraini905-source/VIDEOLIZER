@@ -24,6 +24,8 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.common.util.UnstableApi
+import androidx.compose.ui.graphics.Color
+import org.json.JSONObject
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.MatrixTransformation
@@ -43,6 +45,7 @@ import java.io.IOException
 object VideoExportEngine {
 
     @Volatile private var activeTransformer: Transformer? = null
+    @Volatile private var preparingExport: Boolean = false
 
     data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String, val pengaturan: PengaturanEditorKlip? = null, val trimStartMs: Long = 0L, val trimEndMs: Long = 0L)
 
@@ -53,6 +56,64 @@ object VideoExportEngine {
         onSuccess: (Uri) -> Unit,
         onError: (String) -> Unit,
         onProgress: (Int) -> Unit = {}
+    ) {
+        if (pasangan.isEmpty()) {
+            onError("Belum ada pasangan lagu dan visual untuk diekspor.")
+            return
+        }
+        synchronized(this) {
+            if (activeTransformer != null || preparingExport) {
+                onError("Ekspor lain masih berjalan. Tunggu sampai proses sebelumnya selesai.")
+                return
+            }
+            preparingExport = true
+        }
+        val appContext = context.applicationContext
+        onStarted()
+        Thread({
+            try {
+                val visualizerSettings = loadVisualizerSettings(appContext)
+                val audioLevels = if (visualizerSettings != null) {
+                    pasangan.map { AudioAmplitudeSampler.sample(appContext, it.audio) }
+                } else emptyList()
+                Handler(Looper.getMainLooper()).post {
+                    preparingExport = false
+                    exportPrepared(appContext, pasangan, onStarted, onSuccess, onError, onProgress, audioLevels, visualizerSettings)
+                }
+            } catch (error: Exception) {
+                Handler(Looper.getMainLooper()).post {
+                    preparingExport = false
+                    onError("Tidak dapat menyiapkan visualizer dari audio: " + (error.localizedMessage ?: "format audio tidak didukung") + ".")
+                }
+            }
+        }, "VIDEOLIZER-Audio-Sampler").start()
+    }
+
+    private fun loadVisualizerSettings(context: Context): PengaturanVisualizer? {
+        val raw = context.getSharedPreferences("videolizer_visualizer", Context.MODE_PRIVATE)
+            .getString("settings", "{}") ?: "{}"
+        val saved = runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+        if (!saved.optBoolean("aktif", true) || !saved.optBoolean("global", true)) return null
+        val style = runCatching { GayaVisualizer.valueOf(saved.optString("gaya", "BATANG")) }
+            .getOrDefault(GayaVisualizer.BATANG)
+        return PengaturanVisualizer(
+            gaya = style,
+            warna = Color(saved.optLong("warna", 0xFFD6B15E)),
+            transparansi = saved.optDouble("transparansi", 0.9).toFloat().coerceIn(0f, 1f),
+            sensitivitas = saved.optDouble("sensitivitas", 1.0).toFloat().coerceIn(0.1f, 3f),
+            global = true
+        )
+    }
+
+    private fun exportPrepared(
+        context: Context,
+        pasangan: List<PasanganMedia>,
+        onStarted: () -> Unit,
+        onSuccess: (Uri) -> Unit,
+        onError: (String) -> Unit,
+        onProgress: (Int) -> Unit,
+        audioLevels: List<FloatArray>,
+        visualizerSettings: PengaturanVisualizer?
     ) {
         if (pasangan.isEmpty()) {
             onError("Belum ada pasangan lagu dan visual untuk diekspor.")
@@ -104,7 +165,7 @@ object VideoExportEngine {
                         .build()
                     videoItems += EditedMediaItem.Builder(still)
                         .setFrameRate(30)
-                        .setEffects(createEffects(pair.pengaturan))
+                        .setEffects(createEffects(pair.pengaturan, visualizerSettings, audioLevels.getOrNull(index), 0L))
                         .build()
                 } else if (mime.startsWith("video/")) {
                     val sourceDurationMs = durationMs(appContext, pair.visual)
@@ -114,6 +175,8 @@ object VideoExportEngine {
 
                     var remainingMs = clipDurationMs
                     var visualStartMs = trimStartMs % sourceDurationMs
+                    var segmentOffsetMs = 0L
+                    if (sourceDurationMs - visualStartMs in 1L..999L) visualStartMs = 0L
                     while (remainingMs > 0L) {
                         val segmentMs = minOf(sourceDurationMs - visualStartMs, remainingMs)
                         val clip = MediaItem.Builder()
@@ -128,9 +191,10 @@ object VideoExportEngine {
                         videoItems += EditedMediaItem.Builder(clip)
                             .setRemoveAudio(true)
                             .setFrameRate(30)
-                            .setEffects(createEffects(pair.pengaturan))
+                            .setEffects(createEffects(pair.pengaturan, visualizerSettings, audioLevels.getOrNull(index), segmentOffsetMs))
                             .build()
                         remainingMs -= segmentMs
+                        segmentOffsetMs += segmentMs
                         visualStartMs = 0L
                     }
                 } else {
@@ -199,7 +263,6 @@ object VideoExportEngine {
                 .build()
 
             activeTransformer = transformer
-            onStarted()
             transformer.start(composition, temporaryOutput.absolutePath)
             progressHandler.post(progressPoll)
         } catch (error: Exception) {
@@ -210,31 +273,37 @@ object VideoExportEngine {
     }
 
 
-    private fun createEffects(settings: PengaturanEditorKlip?): Effects {
-        if (settings == null) return Effects(emptyList(), emptyList())
+    private fun createEffects(
+        settings: PengaturanEditorKlip?,
+        visualizer: PengaturanVisualizer?,
+        audioLevels: FloatArray?,
+        audioOffsetMs: Long
+    ): Effects {
         val effects = ArrayList<androidx.media3.common.Effect>()
-        val skalaMode = when (settings.visualMode) {
-            "POTONG" -> 1.15f
-            "SESUAI" -> 0.9f
-            else -> 1f
-        }
-        val skalaFinal = (settings.skalaVisual * skalaMode).coerceIn(0.35f, 2.5f)
-        if (skalaFinal != 1f || settings.rotasiVisual != 0f) {
-            effects += ScaleAndRotateTransformation.Builder()
-                .setScale(skalaFinal, skalaFinal)
-                .setRotationDegrees(settings.rotasiVisual)
-                .build()
-        }
-        if (settings.posisiVisualX != 0.5f || settings.posisiVisualY != 0.5f) {
-            effects += MatrixTransformation { _ ->
-                Matrix().apply {
-                    postTranslate((settings.posisiVisualX.coerceIn(0f, 1f) - 0.5f) * 0.8f,
-                        (0.5f - settings.posisiVisualY.coerceIn(0f, 1f)) * 0.8f)
+        if (settings != null) {
+            val skalaMode = when (settings.visualMode) {
+                "POTONG" -> 1.15f
+                "SESUAI" -> 0.9f
+                else -> 1f
+            }
+            val skalaFinal = (settings.skalaVisual * skalaMode).coerceIn(0.35f, 2.5f)
+            if (skalaFinal != 1f || settings.rotasiVisual != 0f) {
+                effects += ScaleAndRotateTransformation.Builder()
+                    .setScale(skalaFinal, skalaFinal)
+                    .setRotationDegrees(settings.rotasiVisual)
+                    .build()
+            }
+            if (settings.posisiVisualX != 0.5f || settings.posisiVisualY != 0.5f) {
+                effects += MatrixTransformation { _ ->
+                    Matrix().apply {
+                        postTranslate((settings.posisiVisualX.coerceIn(0f, 1f) - 0.5f) * 0.8f,
+                            (0.5f - settings.posisiVisualY.coerceIn(0f, 1f)) * 0.8f)
+                    }
                 }
             }
         }
         val overlays = ArrayList<androidx.media3.effect.TextureOverlay>()
-        if (settings.teks.isNotBlank()) {
+        if (settings != null && settings.teks.isNotBlank()) {
             val bitmap = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -262,6 +331,16 @@ object VideoExportEngine {
                 canvas.drawText(text, x, startY + index * lineHeight, paint)
             }
             overlays += BitmapOverlay.createStaticBitmapOverlay(bitmap)
+        }
+        if (visualizer != null && audioLevels != null && audioLevels.isNotEmpty()) {
+            overlays += AudioReactiveCanvasOverlay(
+                levels = audioLevels,
+                style = visualizer.gaya,
+                argb = visualizer.warna.value.toLong().toInt(),
+                opacity = visualizer.transparansi,
+                sensitivity = visualizer.sensitivitas,
+                timeOffsetMs = audioOffsetMs
+            )
         }
         if (overlays.isNotEmpty()) effects += OverlayEffect(overlays)
         return Effects(emptyList(), effects)
