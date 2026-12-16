@@ -114,12 +114,8 @@ object VideoExportEngine {
                 "Susunan media belum lengkap."
             }
 
-            val videoSequence = EditedMediaItemSequence.Builder(videoItems)
-                .experimentalSetForceVideoTrack(true)
-                .build()
-            val audioSequence = EditedMediaItemSequence.Builder(audioItems)
-                .experimentalSetForceAudioTrack(true)
-                .build()
+            val videoSequence = EditedMediaItemSequence.Builder(videoItems).build()
+            val audioSequence = EditedMediaItemSequence.Builder(audioItems).build()
             val composition = Composition.Builder(videoSequence, audioSequence).build()
 
             val listener = object : Transformer.Listener {
