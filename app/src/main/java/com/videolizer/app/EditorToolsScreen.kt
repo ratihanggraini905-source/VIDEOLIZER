@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -135,8 +136,8 @@ fun EditorToolsScreen(
         }
         if (!global && jumlahKlip > 0) {
             Text("Pilih klip", color = Color.White)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                (0 until jumlahKlip.coerceAtMost(5)).forEach { index ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                (0 until jumlahKlip).forEach { index ->
                     Button(onClick = { selected = index }, colors = ButtonDefaults.buttonColors(
                         containerColor = if (selected == index) Color(0xFFD6B15E) else Color(0xFF292C33),
                         contentColor = if (selected == index) Color.Black else Color.White
