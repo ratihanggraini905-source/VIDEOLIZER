@@ -93,7 +93,7 @@ object VideoExportEngine {
         val raw = context.getSharedPreferences("videolizer_visualizer", Context.MODE_PRIVATE)
             .getString("settings", "{}") ?: "{}"
         val saved = runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
-        if (!saved.optBoolean("aktif", true) || !saved.optBoolean("global", true)) return null
+        if (!saved.optBoolean("aktif", false) || !saved.optBoolean("global", true)) return null
         val style = runCatching { GayaVisualizer.valueOf(saved.optString("gaya", "BATANG")) }
             .getOrDefault(GayaVisualizer.BATANG)
         return PengaturanVisualizer(
