@@ -202,7 +202,7 @@ private fun IkonAlat(ikon: androidx.compose.ui.graphics.vector.ImageVector, judu
     Card(
         colors = CardDefaults.cardColors(containerColor = Kartu),
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.weight(1f)
+        modifier = Modifier.fillMaxWidth(0.32f)
     ) {
         Column(Modifier.padding(10.dp)) {
             Icon(ikon, contentDescription = null, tint = Emas)
