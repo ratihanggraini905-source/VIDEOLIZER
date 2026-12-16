@@ -53,7 +53,7 @@ data class PengaturanEditorKlip(
 
 data class PengaturanEditorProyek(
     val global: PengaturanEditorKlip = PengaturanEditorKlip(),
-    val perKlip: Map<Int, PengaturanEditorKlip> = emptyMap(),
+    val perKlip: Map<String, PengaturanEditorKlip> = emptyMap(),
     val gunakanGlobal: Boolean = true
 )
 
@@ -68,7 +68,7 @@ object EditorSettingsStore {
             val map = buildMap {
                 for (i in 0 until clips.length()) {
                     val item = clips.getJSONObject(i)
-                    put(item.getInt("index"), parse(item.getJSONObject("settings")))
+                    put(item.getString("key"), parse(item.getJSONObject("settings")))
                 }
             }
             PengaturanEditorProyek(global, map, root.optBoolean("useGlobal", true))
@@ -78,7 +78,7 @@ object EditorSettingsStore {
     fun save(context: Context, settings: PengaturanEditorProyek) {
         val clips = JSONArray()
         settings.perKlip.forEach { (index, value) ->
-            clips.put(JSONObject().put("index", index).put("settings", encode(value)))
+            clips.put(JSONObject().put("key", index).put("settings", encode(value)))
         }
         val root = JSONObject().put("global", encode(settings.global)).put("clips", clips).put("useGlobal", settings.gunakanGlobal)
         context.getSharedPreferences(EDITOR_PREFS, Context.MODE_PRIVATE)
@@ -111,17 +111,19 @@ fun EditorToolsScreen(
     jenis: String,
     jumlahKlip: Int,
     namaKlip: List<String>,
+    clipKeys: List<String>,
     onKembali: () -> Unit
 ) {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(EditorSettingsStore.load(context)) }
     var global by remember { mutableStateOf(settings.gunakanGlobal) }
     var selected by remember { mutableIntStateOf(0) }
-    val current = if (global) settings.global else settings.perKlip[selected] ?: settings.global
+    val selectedKey = clipKeys.getOrNull(selected) ?: selected.toString()
+    val current = if (global) settings.global else settings.perKlip[selectedKey] ?: settings.global
 
     fun update(value: PengaturanEditorKlip) {
         settings = if (global) settings.copy(global = value)
-        else settings.copy(perKlip = settings.perKlip + (selected to value))
+        else settings.copy(perKlip = settings.perKlip + (selectedKey to value))
         EditorSettingsStore.save(context, settings)
     }
 
