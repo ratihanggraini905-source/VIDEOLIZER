@@ -3,6 +3,7 @@ package com.videolizer.app
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.widget.ImageView
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
