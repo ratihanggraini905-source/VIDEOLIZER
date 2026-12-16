@@ -69,9 +69,14 @@ class AudioSpectrumAnalyzer(
     }
 
     override fun close() {
-        visualizer?.runCatching {
-            enabled = false
-            release()
+        val active = visualizer
+        if (active != null) {
+            try {
+                active.enabled = false
+                active.release()
+            } catch (_: RuntimeException) {
+                // Sesi audio mungkin sudah dihentikan oleh pemutar.
+            }
         }
         visualizer = null
     }
