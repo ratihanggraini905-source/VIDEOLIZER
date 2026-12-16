@@ -13,13 +13,15 @@ object ProjectStore {
     private const val PROJECTS = "proyek_tersimpan"
     private const val EDITOR_PREFS = "videolizer_editor_settings"
     private const val VISUALIZER_PREFS = "videolizer_visualizer"
+    private const val TIMELINE_PREFS = "videolizer_timeline"
 
     data class ProyekTersimpan(
         val judul: String,
         val lagu: List<Pair<Uri, String>>,
         val visual: List<Pair<Uri, String>>,
         val pengaturanEditor: String,
-        val pengaturanVisualizer: String
+        val pengaturanVisualizer: String,
+        val pengaturanTimeline: String
     )
 
     fun save(context: Context, key: String, media: List<Pair<Uri, String>>) {
@@ -52,6 +54,7 @@ object ProjectStore {
             .put("visuals", encodeMedia(visuals))
             .put("editor", context.getSharedPreferences(EDITOR_PREFS, Context.MODE_PRIVATE).getString("project", "{}") ?: "{}")
             .put("visualizer", context.getSharedPreferences(VISUALIZER_PREFS, Context.MODE_PRIVATE).getString("settings", "{}") ?: "{}")
+            .put("timeline", context.getSharedPreferences(TIMELINE_PREFS, Context.MODE_PRIVATE).getString("clips", "[]") ?: "[]")
         val updated = JSONArray()
         for (i in 0 until projects.length()) {
             val item = projects.optJSONObject(i) ?: continue
@@ -84,7 +87,8 @@ object ProjectStore {
                 lagu = decodeMedia(item.optString("songs", "[]")),
                 visual = decodeMedia(item.optString("visuals", "[]")),
                 pengaturanEditor = item.optString("editor", "{}"),
-                pengaturanVisualizer = item.optString("visualizer", "{}")
+                pengaturanVisualizer = item.optString("visualizer", "{}"),
+                pengaturanTimeline = item.optString("timeline", "[]")
             )
         }.getOrNull()
     }
@@ -94,6 +98,8 @@ object ProjectStore {
             .edit().putString("project", project.pengaturanEditor).apply()
         context.getSharedPreferences(VISUALIZER_PREFS, Context.MODE_PRIVATE)
             .edit().putString("settings", project.pengaturanVisualizer).apply()
+        context.getSharedPreferences(TIMELINE_PREFS, Context.MODE_PRIVATE)
+            .edit().putString("clips", project.pengaturanTimeline).apply()
     }
 
     private fun encodeMedia(media: List<Pair<Uri, String>>): String {
