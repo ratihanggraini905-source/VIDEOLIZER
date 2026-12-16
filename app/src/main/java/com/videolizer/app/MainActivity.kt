@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -69,8 +70,15 @@ private data class MediaDipilih(val uri: Uri, val nama: String)
 @Composable
 private fun BerandaVideolizer() {
     val context = LocalContext.current
-    val lagu = remember { mutableStateListOf<MediaDipilih>() }
-    val visual = remember { mutableStateListOf<MediaDipilih>() }
+    val lagu = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadSongs(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
+    val visual = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadVisuals(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
+
+    LaunchedEffect(lagu.toList()) {
+        ProjectStore.saveSongs(context, lagu.map { it.uri to it.nama })
+    }
+    LaunchedEffect(visual.toList()) {
+        ProjectStore.saveVisuals(context, visual.map { it.uri to it.nama })
+    }
 
     val pemilihLagu = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
