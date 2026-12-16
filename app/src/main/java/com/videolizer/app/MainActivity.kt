@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Button
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -70,6 +72,7 @@ private data class MediaDipilih(val uri: Uri, val nama: String)
 @Composable
 private fun BerandaVideolizer() {
     val context = LocalContext.current
+    var bukaStudioVisualizer by remember { mutableStateOf(false) }
     val lagu = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadSongs(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
     val visual = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadVisuals(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
 
@@ -198,10 +201,23 @@ private fun BerandaVideolizer() {
             IkonAlat(Icons.Default.TextFields, "Editor Teks")
             IkonAlat(Icons.Default.Movie, "Ekspor MP4")
         }
+        Button(
+            onClick = { bukaStudioVisualizer = true },
+            colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { Text("Buka Studio Visualizer") }
         Text(
-            "Pilih media sudah aktif. Editor, 10 visualizer, penyimpanan proyek, dan ekspor sedang dalam tahap pengembangan.",
+            "Impor media dan pasangan otomatis tersedia. Fitur lain dikembangkan bertahap.",
             color = Abu, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)
         )
+        if (bukaStudioVisualizer) {
+            Dialog(
+                onDismissRequest = { bukaStudioVisualizer = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                VisualizerStudioScreen(onKembali = { bukaStudioVisualizer = false })
+            }
+        }
     }
 }
 
