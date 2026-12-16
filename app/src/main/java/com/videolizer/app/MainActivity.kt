@@ -138,8 +138,9 @@ private fun BerandaVideolizer() {
             },
             onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
             onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
-            onClose = { previewAktif = true },
-            modifier = Modifier.fillMaxWidth().height(560.dp)
+            onClose = { },
+            modifier = Modifier.fillMaxWidth().height(560.dp),
+            showTransportControls = true
         )
 
         OutlinedTextField(
@@ -399,7 +400,8 @@ private fun BerandaVideolizer() {
                     pairs = (0 until jumlahPasangan).map { index -> PreviewMediaPair(lagu[index].uri, visual[index].uri, lagu[index].nama, visual[index].nama) },
                     onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
                     onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
-                    onClose = { previewAktif = false }
+                    onClose = { previewAktif = false },
+                    showTransportControls = false
                 )
             }
         }
