@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 
 import androidx.compose.foundation.background
@@ -66,14 +67,27 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
     var analyzer by remember { mutableStateOf<AudioSpectrumAnalyzer?>(null) }
     var sedangDiputar by remember { mutableStateOf(false) }
 
-    fun mulaiPutar() {
-        if (audioUri == null) return
-        player.play()
-        sedangDiputar = true
+    fun pasangAnalyzer(sessionId: Int) {
+        if (sessionId <= 0 || !sedangDiputar) return
         analyzer?.close()
         analyzer = runCatching {
-            AudioSpectrumAnalyzer(player.audioSessionId) { level -> amplitudo = level }
+            AudioSpectrumAnalyzer(sessionId) { level -> amplitudo = level }
         }.getOrNull()
+    }
+
+    val playerListener = remember {
+        object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                pasangAnalyzer(audioSessionId)
+            }
+        }
+    }
+
+    fun mulaiPutar() {
+        if (audioUri == null) return
+        sedangDiputar = true
+        player.play()
+        pasangAnalyzer(player.audioSessionId)
     }
 
     val izinAudio = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -85,8 +99,10 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
             player.prepare()
         }
     }
-    DisposableEffect(player) {
+    DisposableEffect(player, playerListener) {
+        player.addListener(playerListener)
         onDispose {
+            player.removeListener(playerListener)
             analyzer?.close()
             player.release()
         }
