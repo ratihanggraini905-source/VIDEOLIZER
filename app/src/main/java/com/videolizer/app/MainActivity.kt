@@ -1,22 +1,24 @@
 package com.videolizer.app
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
@@ -24,17 +26,21 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,82 +64,160 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Alat(
-    val judul: String,
-    val keterangan: String,
-    val ikon: ImageVector
-)
+private data class MediaDipilih(val uri: Uri, val nama: String)
 
 @Composable
 private fun BerandaVideolizer() {
-    val alat = listOf(
-        Alat("Tambahkan Lagu", "Pilih banyak berkas MP3", Icons.Default.LibraryMusic),
-        Alat("Tambahkan Foto/Video", "Pilih visual untuk setiap lagu", Icons.Default.Image),
-        Alat("Visualizer Overlay", "Pilih dan atur 10 gaya visualizer", Icons.Default.GraphicEq),
-        Alat("Editor Teks", "Atur teks global dan per lagu", Icons.Default.TextFields),
-        Alat("Pengaturan Visual", "Atur tampilan global dan per lagu", Icons.Default.Movie),
-        Alat("Pratinjau & Ekspor", "Gabungkan menjadi satu video MP4", Icons.Default.Movie)
-    )
+    val context = LocalContext.current
+    val lagu = remember { mutableStateListOf<MediaDipilih>() }
+    val visual = remember { mutableStateListOf<MediaDipilih>() }
+
+    val pemilihLagu = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { hasil ->
+        hasil.forEach { uri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val nama = namaBerkas(context, uri)
+            if (lagu.none { it.uri == uri }) lagu.add(MediaDipilih(uri, nama))
+        }
+    }
+
+    val pemilihVisual = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { hasil ->
+        hasil.forEach { uri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val nama = namaBerkas(context, uri)
+            if (visual.none { it.uri == uri }) visual.add(MediaDipilih(uri, nama))
+        }
+    }
+
+    val jumlahPasangan = minOf(lagu.size, visual.size)
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Latar).padding(20.dp)
+        modifier = Modifier.fillMaxSize().background(Latar).padding(horizontal = 18.dp, vertical = 20.dp)
     ) {
         Text("VIDEOLIZER", color = Emas, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Text("Studio pembuat video musik", color = Abu, fontSize = 14.sp)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
+
         Card(
             colors = CardDefaults.cardColors(containerColor = Kartu),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Buat video baru", color = Putih, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(16.dp)) {
+                Text("Buat video panjang", color = Putih, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Pasangkan satu lagu dengan satu foto atau video, tambahkan teks dan visualizer overlay, lalu ekspor sebagai satu video panjang.",
-                    color = Abu,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
+                    "Pilih beberapa lagu dan foto/video. Aplikasi memasangkan berdasarkan urutan: lagu 1 dengan visual 1, lagu 2 dengan visual 2, dan seterusnya.",
+                    color = Abu, fontSize = 13.sp, lineHeight = 19.sp
                 )
             }
         }
-        Spacer(Modifier.height(22.dp))
-        Text("Peralatan", color = Putih, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(bottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(alat) { item ->
-                KartuAlat(item)
+
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
+                colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.LibraryMusic, contentDescription = null)
+                Text(" Tambahkan Lagu", fontSize = 12.sp)
+            }
+            OutlinedButton(
+                onClick = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Image, contentDescription = null, tint = Emas)
+                Text(" Foto/Video", fontSize = 12.sp, color = Putih)
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        Text("Ringkasan proyek", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(
+            "Lagu: ${lagu.size}  •  Visual: ${visual.size}  •  Pasangan siap: $jumlahPasangan",
+            color = Abu, fontSize = 13.sp
+        )
+        if (lagu.size != visual.size) {
+            Text(
+                if (lagu.size > visual.size) "Tambahkan ${lagu.size - visual.size} visual lagi agar semua lagu memiliki pasangan."
+                else "Ada ${visual.size - lagu.size} visual yang belum memiliki lagu.",
+                color = Emas, fontSize = 12.sp
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text("Pasangan media berdasarkan urutan", color = Putih, fontWeight = FontWeight.SemiBold)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+            items((0 until jumlahPasangan).toList()) { index ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Kartu),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Pasangan ${index + 1}", color = Emas, fontWeight = FontWeight.Bold)
+                        Text("♫  ${lagu[index].nama}", color = Putih, fontSize = 13.sp)
+                        Text("▧  ${visual[index].nama}", color = Abu, fontSize = 13.sp)
+                    }
+                }
+            }
+            if (jumlahPasangan == 0) {
+                item {
+                    Text(
+                        "Belum ada media. Tambahkan lagu dan foto/video untuk mulai.",
+                        color = Abu, fontSize = 13.sp, modifier = Modifier.padding(vertical = 20.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text("Peralatan lanjutan", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            IkonAlat(Icons.Default.GraphicEq, "Visualizer")
+            IkonAlat(Icons.Default.TextFields, "Editor Teks")
+            IkonAlat(Icons.Default.Movie, "Ekspor MP4")
+        }
+        Text(
+            "Pilih media sudah aktif. Editor, 10 visualizer, penyimpanan proyek, dan ekspor sedang dalam tahap pengembangan.",
+            color = Abu, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }
 
 @Composable
-private fun KartuAlat(item: Alat) {
+private fun IkonAlat(ikon: androidx.compose.ui.graphics.vector.ImageVector, judul: String) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Kartu),
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.weight(1f)
     ) {
-        Column(
-            modifier = Modifier.padding(15.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(Emas.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
-                    .padding(10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(item.ikon, contentDescription = null, tint = Emas)
-            }
-            Text(item.judul, color = Putih, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(item.keterangan, color = Abu, fontSize = 11.sp, lineHeight = 15.sp)
+        Column(Modifier.padding(10.dp)) {
+            Icon(ikon, contentDescription = null, tint = Emas)
+            Text(judul, color = Putih, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
+}
+
+private fun namaBerkas(context: android.content.Context, uri: Uri): String {
+    var nama = uri.lastPathSegment ?: "Media"
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0) nama = cursor.getString(index) ?: nama
+        }
+    }
+    return nama
 }
