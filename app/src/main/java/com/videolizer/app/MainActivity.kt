@@ -78,6 +78,7 @@ private data class MediaDipilih(val uri: Uri, val nama: String)
 private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
+    var timelineEditorAktif by remember { mutableStateOf(false) }
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var progresEkspor by remember { mutableStateOf(0) }
@@ -272,12 +273,15 @@ private fun BerandaVideolizer() {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         ) { Text("Buka Studio Visualizer") }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            OutlinedButton(onClick = { timelineEditorAktif = true }, modifier = Modifier.weight(1f)) {
+                Text("Timeline", color = Putih, fontSize = 11.sp)
+            }
             OutlinedButton(onClick = { editorAktif = "teks" }, modifier = Modifier.weight(1f)) {
-                Text("Editor Teks", color = Putih, fontSize = 12.sp)
+                Text("Editor Teks", color = Putih, fontSize = 11.sp)
             }
             OutlinedButton(onClick = { editorAktif = "visual" }, modifier = Modifier.weight(1f)) {
-                Text("Editor Visual", color = Putih, fontSize = 12.sp)
+                Text("Editor Visual", color = Putih, fontSize = 11.sp)
             }
         }
 
@@ -292,7 +296,9 @@ private fun BerandaVideolizer() {
                             audio = lagu[index].uri,
                             visual = visual[index].uri,
                             nama = lagu[index].nama,
-                            pengaturan = if (editorSettings.gunakanGlobal) editorSettings.global else (editorSettings.perKlip[lagu[index].uri.toString()] ?: editorSettings.global)
+                            pengaturan = if (editorSettings.gunakanGlobal) editorSettings.global else (editorSettings.perKlip[lagu[index].uri.toString()] ?: editorSettings.global),
+                            trimStartMs = TimelineSettingsStore.load(context)[lagu[index].uri.toString()]?.mulaiMs ?: 0L,
+                            trimEndMs = TimelineSettingsStore.load(context)[lagu[index].uri.toString()]?.akhirMs ?: 0L
                         )
                     }
                     VideoExportEngine.export(
@@ -369,6 +375,17 @@ private fun BerandaVideolizer() {
                     TextButton(onClick = { dialogProyekTerbuka = false }) { Text("Tutup") }
                 }
             )
+        }
+        if (timelineEditorAktif) {
+            Dialog(
+                onDismissRequest = { timelineEditorAktif = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                TimelineEditorScreen(
+                    songs = lagu.map { it.uri to it.nama },
+                    onClose = { timelineEditorAktif = false }
+                )
+            }
         }
         if (bukaStudioVisualizer) {
             Dialog(
