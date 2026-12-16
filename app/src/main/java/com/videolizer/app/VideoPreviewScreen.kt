@@ -125,10 +125,17 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
                     retriever.setDataSource(context, pair.audio)
                     retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
                 } catch (_: Exception) { 0L } finally { runCatching { retriever.release() } }
-                val start = (timeline[pair.audio.toString()]?.mulaiMs ?: 0L).coerceIn(0L, (total - 1000L).coerceAtLeast(0L))
-                val rawEnd = timeline[pair.audio.toString()]?.akhirMs?.takeIf { it > 0L } ?: total
-                val end = rawEnd.coerceIn((start + 1000L).coerceAtMost(total), total.coerceAtLeast(start))
-                PreviewClipTiming(total, start, end)
+                if (total <= 1000L) {
+                    // Keep invalid/very short media representable; the validation below
+                    // will stop preview cleanly instead of throwing from an invalid coerceIn range.
+                    PreviewClipTiming(total, 0L, total.coerceAtLeast(0L))
+                } else {
+                    val start = (timeline[pair.audio.toString()]?.mulaiMs ?: 0L)
+                        .coerceIn(0L, total - 1000L)
+                    val rawEnd = timeline[pair.audio.toString()]?.akhirMs?.takeIf { it > 0L } ?: total
+                    val end = rawEnd.coerceIn(start + 1000L, total)
+                    PreviewClipTiming(total, start, end)
+                }
             }
         }
         timings = ranges
