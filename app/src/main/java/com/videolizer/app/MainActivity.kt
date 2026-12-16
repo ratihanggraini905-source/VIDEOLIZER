@@ -79,7 +79,7 @@ private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
     var timelineEditorAktif by remember { mutableStateOf(false) }
-    var previewAktif by remember { mutableStateOf(true) }
+    var previewAktif by remember { mutableStateOf(false) }
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var progresEkspor by remember { mutableStateOf(0) }
@@ -127,21 +127,21 @@ private fun BerandaVideolizer() {
 
     val jumlahPasangan = minOf(lagu.size, visual.size)
 
-    if (previewAktif) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Latar).padding(horizontal = 18.dp, vertical = 20.dp)
+    ) {
+        Text("VIDEOLIZER", color = Emas, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Studio pembuat video musik", color = Abu, fontSize = 14.sp)
         VideoPreviewScreen(
             pairs = (0 until jumlahPasangan).map { index ->
                 PreviewMediaPair(lagu[index].uri, visual[index].uri, lagu[index].nama, visual[index].nama)
             },
             onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
             onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
-            onClose = { previewAktif = false }
+            onClose = { previewAktif = true },
+            modifier = Modifier.fillMaxWidth().height(560.dp)
         )
-    } else {
-    Column(
-        modifier = Modifier.fillMaxSize().background(Latar).padding(horizontal = 18.dp, vertical = 20.dp)
-    ) {
-        Text("VIDEOLIZER", color = Emas, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Studio pembuat video musik", color = Abu, fontSize = 14.sp)
+
         OutlinedTextField(
             value = judulProyek,
             onValueChange = {
@@ -278,11 +278,10 @@ private fun BerandaVideolizer() {
 
         Spacer(Modifier.height(10.dp))
         Text("Editor dan efek", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Button(
+        OutlinedButton(
             onClick = { previewAktif = true },
-            colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) { Text("Pratinjau Video  •  Putar / Stop") }
+        ) { Text("Buka Layar Pratinjau", color = Putih) }
 
         Button(
             onClick = { bukaStudioVisualizer = true },
@@ -392,6 +391,17 @@ private fun BerandaVideolizer() {
                     TextButton(onClick = { dialogProyekTerbuka = false }) { Text("Tutup") }
                 }
             )
+        }
+
+        if (previewAktif) {
+            Dialog(onDismissRequest = { previewAktif = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                VideoPreviewScreen(
+                    pairs = (0 until jumlahPasangan).map { index -> PreviewMediaPair(lagu[index].uri, visual[index].uri, lagu[index].nama, visual[index].nama) },
+                    onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
+                    onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
+                    onClose = { previewAktif = false }
+                )
+            }
         }
         if (timelineEditorAktif) {
             Dialog(
