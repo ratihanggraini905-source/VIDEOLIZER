@@ -49,7 +49,7 @@ class AudioReactiveCanvasOverlay(
                     val height = h * (0.015f + level * shape * 0.22f)
                     val x = (i + 0.5f) * slot
                     when (style) {
-                        GayaVisualizer.GARIS -> canvas.drawLine(x, centerY - height, x, centerY + height, paint)
+                        GayaVisualizer.GARIS -> canvas.drawLine(x, centerY, x, centerY - height * 2f, paint)
                         GayaVisualizer.CERMIN -> canvas.drawLine(x, centerY - height, x, centerY + height, paint)
                         GayaVisualizer.TITIK -> canvas.drawCircle(x, centerY - height, (h * 0.006f + height * 0.08f).coerceAtLeast(2f), fillPaint)
                         else -> canvas.drawRoundRect(x - slot * 0.28f, centerY - height, x + slot * 0.28f, centerY, slot * 0.2f, slot * 0.2f, fillPaint)
@@ -59,6 +59,9 @@ class AudioReactiveCanvasOverlay(
             GayaVisualizer.LINGKARAN, GayaVisualizer.CINCIN, GayaVisualizer.RADIAL -> {
                 val radius = h * 0.11f
                 canvas.drawCircle(centerX, h * 0.5f, radius + level * h * 0.06f, paint)
+                if (style == GayaVisualizer.CINCIN) {
+                    canvas.drawCircle(centerX, h * 0.5f, radius * 0.62f + level * h * 0.025f, paint)
+                }
                 val count = if (style == GayaVisualizer.RADIAL) 72 else 48
                 for (i in 0 until count) {
                     val angle = (2.0 * PI * i / count).toFloat()
