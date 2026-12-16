@@ -239,6 +239,46 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF343840), contentColor = Color.White)) { Text("Stop") }
         }
         if (!ready && pairs.isNotEmpty()) Text("Memeriksa durasi dan rentang timeline setiap lagu...", color = Color(0xFFD6B15E), fontSize = 11.sp)
+        // Workspace timeline: hasil import visual dan audio selalu terlihat bersama monitor preview.
+        Text("TIMELINE PROYEK", color = Color(0xFFD6B15E), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("VIDEO / FOTO", color = Color(0xFFAAAEB8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().background(Color(0xFF1B1D22)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            pairs.forEachIndexed { index, pair ->
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.weight((timings.getOrNull(index)?.durationMs ?: 1L).coerceAtLeast(1L).toFloat()),
+                    color = if (index == selectedIndex) Color(0xFFD6B15E) else Color(0xFF414650),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+                ) {
+                    Column(Modifier.padding(6.dp)) {
+                        Text("${index + 1}", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(pair.visualName, color = Color.Black, fontSize = 9.sp, maxLines = 2)
+                    }
+                }
+            }
+            if (pairs.isEmpty()) Text("Belum ada foto/video diimpor", color = Color.White, fontSize = 11.sp)
+        }
+        Text("AUDIO", color = Color(0xFFAAAEB8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().background(Color(0xFF1B1D22)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            pairs.forEachIndexed { index, pair ->
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.weight((timings.getOrNull(index)?.durationMs ?: 1L).coerceAtLeast(1L).toFloat()),
+                    color = if (index == selectedIndex) Color(0xFF806326) else Color(0xFF343840),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+                ) {
+                    Column(Modifier.padding(6.dp)) {
+                        Text("${index + 1}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(pair.audioName, color = Color.White, fontSize = 9.sp, maxLines = 2)
+                        Text(formatPreviewTime(timings.getOrNull(index)?.durationMs ?: 0L), color = Color(0xFFD6B15E), fontSize = 8.sp)
+                    }
+                }
+            }
+            if (pairs.isEmpty()) Text("Belum ada audio diimpor", color = Color.White, fontSize = 11.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Playhead", color = Color(0xFFD6B15E), fontSize = 10.sp)
+            Text("${formatPreviewTime(positionMs)} / ${formatPreviewTime(durationMs)}", color = Color.White, fontSize = 10.sp)
+        }
+        Text("Overlay visualizer tampil di monitor saat efek Visualizer diaktifkan pada Studio Visualizer.", color = Color(0xFFAAAEB8), fontSize = 10.sp)
         Text("Preview mengikuti urutan proyek dan rentang potong timeline. Audio menjadi acuan waktu; visual video diselaraskan ke klip aktif.", color = Color(0xFFAAAEB8), fontSize = 10.sp)
         Button(onClick = { stopPreview(); onClose() }, modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)) { Text("Tutup Pratinjau") }
