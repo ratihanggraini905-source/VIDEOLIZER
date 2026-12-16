@@ -53,7 +53,8 @@ data class PengaturanEditorKlip(
 
 data class PengaturanEditorProyek(
     val global: PengaturanEditorKlip = PengaturanEditorKlip(),
-    val perKlip: Map<Int, PengaturanEditorKlip> = emptyMap()
+    val perKlip: Map<Int, PengaturanEditorKlip> = emptyMap(),
+    val gunakanGlobal: Boolean = true
 )
 
 object EditorSettingsStore {
@@ -70,7 +71,7 @@ object EditorSettingsStore {
                     put(item.getInt("index"), parse(item.getJSONObject("settings")))
                 }
             }
-            PengaturanEditorProyek(global, map)
+            PengaturanEditorProyek(global, map, root.optBoolean("useGlobal", true))
         }.getOrDefault(PengaturanEditorProyek())
     }
 
@@ -79,7 +80,7 @@ object EditorSettingsStore {
         settings.perKlip.forEach { (index, value) ->
             clips.put(JSONObject().put("index", index).put("settings", encode(value)))
         }
-        val root = JSONObject().put("global", encode(settings.global)).put("clips", clips)
+        val root = JSONObject().put("global", encode(settings.global)).put("clips", clips).put("useGlobal", settings.gunakanGlobal)
         context.getSharedPreferences(EDITOR_PREFS, Context.MODE_PRIVATE)
             .edit().putString("project", root.toString()).apply()
     }
@@ -114,7 +115,7 @@ fun EditorToolsScreen(
 ) {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(EditorSettingsStore.load(context)) }
-    var global by remember { mutableStateOf(true) }
+    var global by remember { mutableStateOf(settings.gunakanGlobal) }
     var selected by remember { mutableIntStateOf(0) }
     val current = if (global) settings.global else settings.perKlip[selected] ?: settings.global
 
@@ -132,7 +133,7 @@ fun EditorToolsScreen(
         Text("Pengaturan disimpan otomatis di perangkat.", color = Color(0xFFAAAEB8), fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text("Terapkan ke semua klip", color = Color.White)
-            Switch(checked = global, onCheckedChange = { global = it })
+            Switch(checked = global, onCheckedChange = { value ->\n                global = value\n                settings = settings.copy(gunakanGlobal = value)\n                EditorSettingsStore.save(context, settings)\n            })
         }
         if (!global && jumlahKlip > 0) {
             Text("Pilih klip", color = Color.White)
