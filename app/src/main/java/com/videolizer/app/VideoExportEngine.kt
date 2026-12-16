@@ -78,7 +78,7 @@ object VideoExportEngine {
                 } else emptyList()
                 Handler(Looper.getMainLooper()).post {
                     preparingExport = false
-                    exportPrepared(appContext, pasangan, onStarted, onSuccess, onError, onProgress, audioLevels, visualizerSettings)
+                    exportPrepared(appContext, pasangan, onSuccess, onError, onProgress, audioLevels, visualizerSettings)
                 }
             } catch (error: Exception) {
                 Handler(Looper.getMainLooper()).post {
@@ -108,7 +108,6 @@ object VideoExportEngine {
     private fun exportPrepared(
         context: Context,
         pasangan: List<PasanganMedia>,
-        onStarted: () -> Unit,
         onSuccess: (Uri) -> Unit,
         onError: (String) -> Unit,
         onProgress: (Int) -> Unit,
