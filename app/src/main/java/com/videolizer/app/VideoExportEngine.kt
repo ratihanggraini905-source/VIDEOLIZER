@@ -3,6 +3,7 @@ package com.videolizer.app
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.content.Context
@@ -24,6 +25,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.ScaleAndRotateTransformation
 import java.io.File
 import java.io.FileInputStream
@@ -175,11 +177,25 @@ object VideoExportEngine {
     private fun createEffects(settings: PengaturanEditorKlip?): Effects {
         if (settings == null) return Effects(emptyList(), emptyList())
         val effects = ArrayList<androidx.media3.common.Effect>()
-        if (settings.skalaVisual != 1f || settings.rotasiVisual != 0f) {
+        val skalaMode = when (settings.visualMode) {
+            "POTONG" -> 1.15f
+            "SESUAI" -> 0.9f
+            else -> 1f
+        }
+        val skalaFinal = (settings.skalaVisual * skalaMode).coerceIn(0.35f, 2.5f)
+        if (skalaFinal != 1f || settings.rotasiVisual != 0f) {
             effects += ScaleAndRotateTransformation.Builder()
-                .setScale(settings.skalaVisual, settings.skalaVisual)
+                .setScale(skalaFinal, skalaFinal)
                 .setRotationDegrees(settings.rotasiVisual)
                 .build()
+        }
+        if (settings.posisiVisualX != 0.5f || settings.posisiVisualY != 0.5f) {
+            effects += MatrixTransformation { _ ->
+                Matrix().apply {
+                    postTranslate((settings.posisiVisualX.coerceIn(0f, 1f) - 0.5f) * 0.8f,
+                        (0.5f - settings.posisiVisualY.coerceIn(0f, 1f)) * 0.8f)
+                }
+            }
         }
         val overlays = ArrayList<androidx.media3.effect.TextureOverlay>()
         if (settings.teks.isNotBlank()) {
