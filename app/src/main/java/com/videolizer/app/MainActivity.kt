@@ -20,12 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Button
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -244,12 +240,7 @@ private fun BerandaVideolizer() {
         }
 
         Spacer(Modifier.height(10.dp))
-        Text("Peralatan lanjutan", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            IkonAlat(Icons.Default.GraphicEq, "Visualizer")
-            IkonAlat(Icons.Default.TextFields, "Editor Teks")
-            IkonAlat(Icons.Default.Movie, "Ekspor MP4")
-        }
+        Text("Editor dan efek", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Button(
             onClick = { bukaStudioVisualizer = true },
             colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
@@ -331,20 +322,6 @@ private fun BerandaVideolizer() {
                     onKembali = { editorAktif = null }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun IkonAlat(ikon: androidx.compose.ui.graphics.vector.ImageVector, judul: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Kartu),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(0.32f)
-    ) {
-        Column(Modifier.padding(10.dp)) {
-            Icon(ikon, contentDescription = null, tint = Emas)
-            Text(judul, color = Putih, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
