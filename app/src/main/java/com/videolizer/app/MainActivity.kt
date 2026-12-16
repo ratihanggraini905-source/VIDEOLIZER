@@ -334,7 +334,7 @@ private fun BerandaVideolizer() {
             Text(statusEkspor, color = if (statusEkspor.startsWith("Berhasil")) Emas else Abu, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
         }
         Text(
-            "Impor media dan pasangan otomatis tersedia. Fitur lain dikembangkan bertahap.",
+            "Proyek disimpan di perangkat. Atur rentang lagu, teks, visual, dan visualizer sebelum mengekspor MP4.",
             color = Abu, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)
         )
         if (dialogProyekTerbuka) {
