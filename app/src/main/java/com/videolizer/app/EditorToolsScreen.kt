@@ -133,7 +133,11 @@ fun EditorToolsScreen(
         Text("Pengaturan disimpan otomatis di perangkat.", color = Color(0xFFAAAEB8), fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text("Terapkan ke semua klip", color = Color.White)
-            Switch(checked = global, onCheckedChange = { value ->\n                global = value\n                settings = settings.copy(gunakanGlobal = value)\n                EditorSettingsStore.save(context, settings)\n            })
+            Switch(checked = global, onCheckedChange = { value ->
+                global = value
+                settings = settings.copy(gunakanGlobal = value)
+                EditorSettingsStore.save(context, settings)
+            })
         }
         if (!global && jumlahKlip > 0) {
             Text("Pilih klip", color = Color.White)
