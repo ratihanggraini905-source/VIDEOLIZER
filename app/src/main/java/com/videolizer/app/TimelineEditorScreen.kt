@@ -66,17 +66,42 @@ fun TimelineEditorScreen(songs: List<Pair<Uri, String>>, onClose: () -> Unit) {
                 itemsIndexed(songs, key = { _, item -> item.first.toString() }) { index, song ->
                     val duration = remember(song.first) { TimelineSettingsStore.durationMs(context, song.first) }
                     val current = ranges[song.first.toString()] ?: RentangKlip(0L, duration)
+                    val validDuration = duration >= 1000L
                     val start = current.mulaiMs.coerceIn(0L, (duration - 1000L).coerceAtLeast(0L))
-                    val end = (if (current.akhirMs <= 0L) duration else current.akhirMs).coerceIn((start + 1000L).coerceAtMost(duration), duration.coerceAtLeast(1000L))
+                    val end = (if (current.akhirMs <= 0L) duration else current.akhirMs)
+                        .coerceIn((start + 1000L).coerceAtMost(duration), duration.coerceAtLeast(1000L))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${index + 1}. ${song.second}", color = Color.White, fontSize = 13.sp)
                         Text("Durasi sumber: ${formatDuration(duration)}", color = Color(0xFFAAAEB8), fontSize = 11.sp)
-                        Text("Mulai: ${formatDuration(start)}", color = Color(0xFFD6B15E), fontSize = 11.sp)
-                        Slider(value = start.toFloat(), onValueChange = { v -> ranges[song.first.toString()] = RentangKlip(v.toLong().coerceIn(0L, (end - 1000L).coerceAtLeast(0L)), end) }, valueRange = 0f..duration.coerceAtLeast(1000L).toFloat())
-                        Text("Akhir: ${formatDuration(end)}", color = Color(0xFFD6B15E), fontSize = 11.sp)
-                        Slider(value = end.toFloat(), onValueChange = { v -> ranges[song.first.toString()] = RentangKlip(start, v.toLong().coerceIn((start + 1000L).coerceAtMost(duration), duration.coerceAtLeast(1000L))) }, valueRange = 1000f..duration.coerceAtLeast(1000L).toFloat())
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = { ranges[song.first.toString()] = RentangKlip(0L, duration) }) { Text("Reset", color = Color(0xFFD6B15E)) }
+                        if (!validDuration) {
+                            Text("Durasi audio tidak terbaca atau kurang dari 1 detik. Periksa berkas sebelum ekspor.", color = Color(0xFFFF8A80), fontSize = 11.sp)
+                        } else {
+                            Text("Mulai: ${formatDuration(start)}", color = Color(0xFFD6B15E), fontSize = 11.sp)
+                            Slider(
+                                value = start.toFloat(),
+                                onValueChange = { v ->
+                                    ranges[song.first.toString()] = RentangKlip(
+                                        v.toLong().coerceIn(0L, (end - 1000L).coerceAtLeast(0L)), end
+                                    )
+                                },
+                                valueRange = 0f..(duration - 1000L).coerceAtLeast(0L).toFloat()
+                            )
+                            Text("Akhir: ${formatDuration(end)}", color = Color(0xFFD6B15E), fontSize = 11.sp)
+                            Slider(
+                                value = end.toFloat(),
+                                onValueChange = { v ->
+                                    ranges[song.first.toString()] = RentangKlip(
+                                        start, v.toLong().coerceIn((start + 1000L).coerceAtMost(duration), duration)
+                                    )
+                                },
+                                valueRange = 1000f..duration.toFloat()
+                            )
+                            Text("Durasi hasil: ${formatDuration(end - start)}", color = Color(0xFFAAAEB8), fontSize = 11.sp)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { ranges[song.first.toString()] = RentangKlip(0L, duration) }) {
+                                    Text("Reset", color = Color(0xFFD6B15E))
+                                }
+                            }
                         }
                     }
                 }
