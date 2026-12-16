@@ -25,8 +25,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -77,9 +75,6 @@ private data class MediaDipilih(val uri: Uri, val nama: String)
 @Composable
 private fun BerandaVideolizer() {
     val context = LocalContext.current
-    var bukaStudioVisualizer by remember { mutableStateOf(false) }
-    var timelineEditorAktif by remember { mutableStateOf(false) }
-    var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var progresEkspor by remember { mutableStateOf(0) }
     var statusEkspor by remember { mutableStateOf("") }
@@ -142,23 +137,14 @@ private fun BerandaVideolizer() {
         )
 
         Text("TOOLS BERANDA", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Button(
-            onClick = { bukaStudioVisualizer = true },
-            colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) { Text("Buka Studio Visualizer") }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            OutlinedButton(onClick = { timelineEditorAktif = true }, modifier = Modifier.weight(1f)) {
-                Text("Timeline", color = Putih, fontSize = 11.sp)
-            }
-            OutlinedButton(onClick = { editorAktif = "teks" }, modifier = Modifier.weight(1f)) {
-                Text("Editor Teks", color = Putih, fontSize = 11.sp)
-            }
-            OutlinedButton(onClick = { editorAktif = "visual" }, modifier = Modifier.weight(1f)) {
-                Text("Editor Visual", color = Putih, fontSize = 11.sp)
-            }
-        }
+        Text("TIMELINE — EDITOR LANGSUNG", color = Emas, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+        TimelineEditorScreen(songs = lagu.map { it.uri to it.nama }, onClose = {})
+        Text("EDITOR TEKS — LANGSUNG DI BERANDA", color = Emas, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        EditorToolsScreen(jenis = "teks", jumlahKlip = lagu.size, namaKlip = lagu.map { it.nama }, clipKeys = lagu.map { it.uri.toString() }, onKembali = {})
+        Text("EDITOR VISUAL — LANGSUNG DI BERANDA", color = Emas, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        EditorToolsScreen(jenis = "visual", jumlahKlip = lagu.size, namaKlip = lagu.map { it.nama }, clipKeys = lagu.map { it.uri.toString() }, onKembali = {})
+        Text("STUDIO VISUALIZER — LANGSUNG DI BERANDA", color = Emas, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        VisualizerStudioScreen(onKembali = {}, audioUri = lagu.firstOrNull()?.uri)
 
 
         OutlinedTextField(
@@ -388,39 +374,6 @@ private fun BerandaVideolizer() {
             )
         }
 
-        if (timelineEditorAktif) {
-            Dialog(
-                onDismissRequest = { timelineEditorAktif = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                TimelineEditorScreen(
-                    songs = lagu.map { it.uri to it.nama },
-                    onClose = { timelineEditorAktif = false }
-                )
-            }
-        }
-        if (bukaStudioVisualizer) {
-            Dialog(
-                onDismissRequest = { bukaStudioVisualizer = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                VisualizerStudioScreen(onKembali = { bukaStudioVisualizer = false }, audioUri = lagu.firstOrNull()?.uri)
-            }
-        }
-        if (editorAktif != null) {
-            Dialog(
-                onDismissRequest = { editorAktif = null },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                EditorToolsScreen(
-                    jenis = editorAktif ?: "teks",
-                    jumlahKlip = lagu.size,
-                    namaKlip = lagu.map { it.nama },
-                    clipKeys = lagu.map { it.uri.toString() },
-                    onKembali = { editorAktif = null }
-                )
-            }
-        }
     }
 }
 
