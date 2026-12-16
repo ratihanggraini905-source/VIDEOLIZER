@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -35,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -79,6 +81,8 @@ private fun BerandaVideolizer() {
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var statusEkspor by remember { mutableStateOf("") }
+    var dialogProyekTerbuka by remember { mutableStateOf(false) }
+    val daftarProyek = remember { mutableStateListOf<String>().apply { addAll(ProjectStore.listNamedProjects(context)) } }
     var judulProyek by remember { mutableStateOf(context.getSharedPreferences("videolizer_project", android.content.Context.MODE_PRIVATE).getString("judul", "Proyek VIDEOLIZER") ?: "Proyek VIDEOLIZER") }
     val lagu = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadSongs(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
     val visual = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadVisuals(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
@@ -136,6 +140,25 @@ private fun BerandaVideolizer() {
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = {
+                    ProjectStore.saveNamedProject(context, judulProyek, lagu.map { it.uri to it.nama }, visual.map { it.uri to it.nama })
+                    daftarProyek.clear()
+                    daftarProyek.addAll(ProjectStore.listNamedProjects(context))
+                    statusEkspor = "Proyek '$judulProyek' berhasil disimpan di perangkat."
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Simpan Proyek", fontSize = 11.sp, color = Putih) }
+            OutlinedButton(
+                onClick = {
+                    daftarProyek.clear()
+                    daftarProyek.addAll(ProjectStore.listNamedProjects(context))
+                    dialogProyekTerbuka = true
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Buka Proyek", fontSize = 11.sp, color = Putih) }
+        }
         Spacer(Modifier.height(12.dp))
 
         Card(
@@ -302,6 +325,45 @@ private fun BerandaVideolizer() {
             "Impor media dan pasangan otomatis tersedia. Fitur lain dikembangkan bertahap.",
             color = Abu, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)
         )
+        if (dialogProyekTerbuka) {
+            AlertDialog(
+                onDismissRequest = { dialogProyekTerbuka = false },
+                title = { Text("Buka proyek tersimpan") },
+                text = {
+                    if (daftarProyek.isEmpty()) {
+                        Text("Belum ada proyek tersimpan.")
+                    } else {
+                        Column {
+                            daftarProyek.forEach { nama ->
+                                TextButton(
+                                    onClick = {
+                                        val project = ProjectStore.loadNamedProject(context, nama)
+                                        if (project != null) {
+                                            judulProyek = project.judul
+                                            context.getSharedPreferences("videolizer_project", android.content.Context.MODE_PRIVATE)
+                                                .edit().putString("judul", project.judul).apply()
+                                            lagu.clear()
+                                            lagu.addAll(project.lagu.map { MediaDipilih(it.first, it.second) })
+                                            visual.clear()
+                                            visual.addAll(project.visual.map { MediaDipilih(it.first, it.second) })
+                                            ProjectStore.applyProjectSettings(context, project)
+                                            statusEkspor = "Proyek '${project.judul}' berhasil dibuka."
+                                        } else {
+                                            statusEkspor = "Proyek tidak dapat dibuka."
+                                        }
+                                        dialogProyekTerbuka = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(nama) }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { dialogProyekTerbuka = false }) { Text("Tutup") }
+                }
+            )
+        }
         if (bukaStudioVisualizer) {
             Dialog(
                 onDismissRequest = { bukaStudioVisualizer = false },
