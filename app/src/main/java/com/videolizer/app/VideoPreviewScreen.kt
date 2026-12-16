@@ -58,7 +58,7 @@ private data class PreviewClipTiming(val sourceDurationMs: Long, val startMs: Lo
 }
 
 @Composable
-fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit, onImportVisual: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, showTransportControls: Boolean = true) {
+fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit, onImportVisual: () -> Unit, modifier: Modifier = Modifier, showTransportControls: Boolean = true) {
     val context = LocalContext.current
     val audioPlayer = remember { ExoPlayer.Builder(context).build() }
     val videoPlayer = remember { ExoPlayer.Builder(context).build().apply { volume = 0f; repeatMode = Player.REPEAT_MODE_ONE } }
@@ -303,8 +303,6 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit,
         }
         Text("Overlay visualizer tampil di monitor saat efek Visualizer diaktifkan pada Studio Visualizer.", color = Color(0xFFAAAEB8), fontSize = 10.sp)
         Text("Preview mengikuti urutan proyek dan rentang potong timeline. Audio menjadi acuan waktu; visual video diselaraskan ke klip aktif.", color = Color(0xFFAAAEB8), fontSize = 10.sp)
-        Button(onClick = { stopPreview(); onClose() }, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)) { Text("Kembali ke Beranda") }
     }
 }
 
