@@ -28,7 +28,7 @@ import java.io.IOException
  * visual tetap mengikuti lagu. Audio asli video sumber dibuang; hanya MP3
  * yang dipilih pengguna menjadi audio hasil.
  */
-@UnstableApi
+@OptIn(UnstableApi::class)
 object VideoExportEngine {
 
     @Volatile private var activeTransformer: Transformer? = null
