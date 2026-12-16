@@ -35,6 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +82,7 @@ private fun BerandaVideolizer() {
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var statusEkspor by remember { mutableStateOf("") }
+    var judulProyek by remember { mutableStateOf(context.getSharedPreferences("videolizer_project", android.content.Context.MODE_PRIVATE).getString("judul", "Proyek VIDEOLIZER") ?: "Proyek VIDEOLIZER") }
     val lagu = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadSongs(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
     val visual = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadVisuals(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
 
@@ -126,7 +128,18 @@ private fun BerandaVideolizer() {
     ) {
         Text("VIDEOLIZER", color = Emas, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Text("Studio pembuat video musik", color = Abu, fontSize = 14.sp)
-        Spacer(Modifier.height(18.dp))
+        OutlinedTextField(
+            value = judulProyek,
+            onValueChange = {
+                judulProyek = it
+                context.getSharedPreferences("videolizer_project", android.content.Context.MODE_PRIVATE)
+                    .edit().putString("judul", it).apply()
+            },
+            label = { Text("Nama proyek") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+        )
+        Spacer(Modifier.height(12.dp))
 
         Card(
             colors = CardDefaults.cardColors(containerColor = Kartu),
