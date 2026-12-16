@@ -194,7 +194,7 @@ fun EditorToolsScreen(
         }
         Spacer(Modifier.height(8.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1D22))) {
-            Text("Pengaturan teks dan transformasi visual diterapkan saat ekspor MP4. Pratinjau langsung dan penyimpanan beberapa proyek masih dalam pengembangan.",
+            Text("Pengaturan teks dan transformasi visual diterapkan saat ekspor MP4. Periksa hasil akhir setelah render untuk memastikan posisi dan ukuran sesuai.",
                 color = Color(0xFFAAAEB8), fontSize = 12.sp, modifier = Modifier.padding(12.dp))
         }
         Button(onClick = onKembali, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black),
