@@ -192,7 +192,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         }
     }
 
-    val level = audioLevels.getOrNull(((audioPlayer.currentPosition - (selectedTiming?.startMs ?: 0L)).coerceAtLeast(0L) / 100L).toInt()) ?: 0f
+    val level = audioLevels.getOrNull((audioPlayer.currentPosition.coerceAtLeast(0L) / 100L).toInt()) ?: 0f
     Column(Modifier.fillMaxSize().background(Color(0xFF101114)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("PRATINJAU KOMPOSISI", color = Color(0xFFD6B15E), fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text(if (pairs.isEmpty()) "Belum ada pasangan media" else "Memutar seluruh \${pairs.size} klip sesuai urutan proyek", color = Color(0xFFAAAEB8), fontSize = 12.sp)
@@ -201,12 +201,12 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
                 selected == null -> Text("Tambahkan pasangan lagu dan foto/video.", color = Color.White)
                 isVideo -> AndroidView(factory = { c -> PlayerView(c).apply { player = videoPlayer; useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM } },
                     update = { it.player = videoPlayer }, modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = editorSettings.skalaVisual; scaleY = editorSettings.skalaVisual; rotationZ = editorSettings.rotasiVisual
+                        scaleX = (editorSettings.skalaVisual * when (editorSettings.visualMode) { "POTONG" -> 1.15f; "SESUAI" -> 0.9f; else -> 1f }).coerceIn(0.35f, 2.5f); scaleY = (editorSettings.skalaVisual * when (editorSettings.visualMode) { "POTONG" -> 1.15f; "SESUAI" -> 0.9f; else -> 1f }).coerceIn(0.35f, 2.5f); rotationZ = editorSettings.rotasiVisual
                         translationX = (editorSettings.posisiVisualX - 0.5f) * size.width * 0.8f
                         translationY = (editorSettings.posisiVisualY - 0.5f) * size.height * 0.8f
                     })
-                else -> AndroidView(factory = { c -> ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageURI(selected.visual) } },
-                    update = { it.setImageURI(selected.visual) }, modifier = Modifier.fillMaxSize().graphicsLayer {
+                else -> AndroidView(factory = { c -> ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageURI(selected.visual); tag = selected.visual.toString() } },
+                    update = { view -> if (view.tag != selected.visual.toString()) { view.setImageURI(selected.visual); view.tag = selected.visual.toString() } }, modifier = Modifier.fillMaxSize().graphicsLayer {
                         scaleX = editorSettings.skalaVisual; scaleY = editorSettings.skalaVisual; rotationZ = editorSettings.rotasiVisual
                         translationX = (editorSettings.posisiVisualX - 0.5f) * size.width * 0.8f
                         translationY = (editorSettings.posisiVisualY - 0.5f) * size.height * 0.8f
