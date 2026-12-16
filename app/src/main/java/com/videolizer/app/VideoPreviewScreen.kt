@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +58,7 @@ private data class PreviewClipTiming(val sourceDurationMs: Long, val startMs: Lo
 }
 
 @Composable
-fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
+fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit, onImportVisual: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val audioPlayer = remember { ExoPlayer.Builder(context).build() }
     val videoPlayer = remember { ExoPlayer.Builder(context).build().apply { volume = 0f; repeatMode = Player.REPEAT_MODE_ONE } }
@@ -205,7 +206,14 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
     val samplePositionMs = ((selectedTiming?.startMs ?: 0L) + audioPlayer.currentPosition.coerceAtLeast(0L))
     val level = audioLevels.getOrNull((samplePositionMs / 100L).coerceAtMost((audioLevels.size - 1).coerceAtLeast(0).toLong()).toInt()) ?: 0f
     Column(Modifier.fillMaxSize().background(Color(0xFF101114)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("PRATINJAU KOMPOSISI", color = Color(0xFFD6B15E), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("VIDEOLIZER STUDIO", color = Color(0xFFD6B15E), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onImportAudio, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)) { Text("＋ Audio") }
+            Button(onClick = onImportVisual, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF343840), contentColor = Color.White)) { Text("＋ Foto / Video") }
+        }
+        Text("PRATINJAU KOMPOSISI", color = Color(0xFFD6B15E), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(if (pairs.isEmpty()) "Belum ada pasangan media" else "Memutar seluruh \${pairs.size} klip sesuai urutan proyek", color = Color(0xFFAAAEB8), fontSize = 12.sp)
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black).clipToBounds(), contentAlignment = Alignment.Center) {
             when {
@@ -294,7 +302,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         Text("Overlay visualizer tampil di monitor saat efek Visualizer diaktifkan pada Studio Visualizer.", color = Color(0xFFAAAEB8), fontSize = 10.sp)
         Text("Preview mengikuti urutan proyek dan rentang potong timeline. Audio menjadi acuan waktu; visual video diselaraskan ke klip aktif.", color = Color(0xFFAAAEB8), fontSize = 10.sp)
         Button(onClick = { stopPreview(); onClose() }, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)) { Text("Tutup Pratinjau") }
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)) { Text("Kembali ke Beranda") }
     }
 }
 
