@@ -1,0 +1,131 @@
+package com.videolizer.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val WarnaLatarStudio = Color(0xFF101114)
+private val WarnaKartuStudio = Color(0xFF1B1D22)
+private val WarnaEmasStudio = Color(0xFFD6B15E)
+private val WarnaTeksStudio = Color(0xFFF5F5F5)
+private val WarnaRedupStudio = Color(0xFFAAAEB8)
+
+@Composable
+fun VisualizerStudioScreen(onKembali: () -> Unit) {
+    var gaya by remember { mutableStateOf(GayaVisualizer.BATANG) }
+    var warna by remember { mutableStateOf(WarnaEmasStudio) }
+    var transparansi by remember { mutableFloatStateOf(0.9f) }
+    var sensitivitas by remember { mutableFloatStateOf(1f) }
+    var global by remember { mutableStateOf(true) }
+    var aktif by remember { mutableStateOf(true) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(WarnaLatarStudio).padding(18.dp)
+    ) {
+        Text("Studio Visualizer", color = WarnaEmasStudio, fontSize = 24.sp)
+        Text("Pilih gaya, lalu geser overlay pada area pratinjau.", color = WarnaRedupStudio, fontSize = 13.sp)
+        Spacer(Modifier.height(12.dp))
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF252932)),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().height(180.dp)
+        ) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                Text("AREA PRATINJAU VISUAL", color = WarnaRedupStudio, modifier = Modifier.padding(12.dp), fontSize = 11.sp)
+                if (aktif) {
+                    VisualizerOverlay(
+                        amplitudo = 0.65f,
+                        pengaturan = PengaturanVisualizer(
+                            gaya = gaya,
+                            warna = warna,
+                            transparansi = transparansi,
+                            sensitivitas = sensitivitas,
+                            global = global
+                        ),
+                        modifier = Modifier.padding(top = 28.dp, start = 10.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("Aktifkan visualizer", color = WarnaTeksStudio)
+            Switch(checked = aktif, onCheckedChange = { aktif = it })
+        }
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("Terapkan ke semua lagu", color = WarnaTeksStudio, fontSize = 13.sp)
+            Switch(checked = global, onCheckedChange = { global = it })
+        }
+
+        Text("10 jenis visualizer", color = WarnaTeksStudio, fontSize = 17.sp)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(GayaVisualizer.entries.toList()) { item ->
+                Button(
+                    onClick = { gaya = item },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (gaya == item) WarnaEmasStudio else WarnaKartuStudio,
+                        contentColor = if (gaya == item) Color.Black else WarnaTeksStudio
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(item.judul, fontSize = 11.sp)
+                }
+            }
+        }
+
+        Text("Warna", color = WarnaTeksStudio, fontSize = 14.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(Color(0xFFD6B15E), Color.White, Color(0xFF5BC0EB), Color(0xFFE66B9A), Color(0xFF8BD17C)).forEach { pilihan ->
+                Button(
+                    onClick = { warna = pilihan },
+                    colors = ButtonDefaults.buttonColors(containerColor = pilihan),
+                    modifier = Modifier.weight(1f).height(36.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                ) { }
+            }
+        }
+        Text("Transparansi: ${(transparansi * 100).toInt()}%", color = WarnaTeksStudio, fontSize = 13.sp)
+        Slider(value = transparansi, onValueChange = { transparansi = it }, valueRange = 0.1f..1f)
+        Text("Sensitivitas: ${(sensitivitas * 100).toInt()}%", color = WarnaTeksStudio, fontSize = 13.sp)
+        Slider(value = sensitivitas, onValueChange = { sensitivitas = it }, valueRange = 0.2f..2f)
+        Button(
+            onClick = onKembali,
+            colors = ButtonDefaults.buttonColors(containerColor = WarnaEmasStudio, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Selesai") }
+    }
+}
