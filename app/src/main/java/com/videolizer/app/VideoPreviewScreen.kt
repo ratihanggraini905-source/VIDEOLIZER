@@ -58,7 +58,7 @@ private data class PreviewClipTiming(val sourceDurationMs: Long, val startMs: Lo
 }
 
 @Composable
-fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit, onImportVisual: () -> Unit, onClose: () -> Unit) {
+fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit, onImportVisual: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, showTransportControls: Boolean = true) {
     val context = LocalContext.current
     val audioPlayer = remember { ExoPlayer.Builder(context).build() }
     val videoPlayer = remember { ExoPlayer.Builder(context).build().apply { volume = 0f; repeatMode = Player.REPEAT_MODE_ONE } }
@@ -205,7 +205,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit,
 
     val samplePositionMs = ((selectedTiming?.startMs ?: 0L) + audioPlayer.currentPosition.coerceAtLeast(0L))
     val level = audioLevels.getOrNull((samplePositionMs / 100L).coerceAtMost((audioLevels.size - 1).coerceAtLeast(0).toLong()).toInt()) ?: 0f
-    Column(Modifier.fillMaxSize().background(Color(0xFF101114)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth().background(Color(0xFF101114)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("VIDEOLIZER STUDIO", color = Color(0xFFD6B15E), fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onImportAudio, modifier = Modifier.weight(1f),
@@ -248,6 +248,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit,
         Slider(value = if (durationMs > 0L) positionMs.coerceIn(0L, durationMs).toFloat() else 0f,
             onValueChange = { positionMs = it.toLong() }, onValueChangeFinished = { seekGlobal(positionMs) },
             valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(), enabled = ready && durationMs > 0L)
+        if (showTransportControls) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = {
                 if (playing) { audioPlayer.pause(); videoPlayer.pause() }
@@ -256,6 +257,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onImportAudio: () -> Unit,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)) { Text(if (playing) "Jeda" else "Putar") }
             Button(onClick = { stopPreview() }, enabled = ready && pairs.isNotEmpty(), modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF343840), contentColor = Color.White)) { Text("Stop") }
+        }
         }
         if (!ready && pairs.isNotEmpty()) Text("Memeriksa durasi dan rentang timeline setiap lagu...", color = Color(0xFFD6B15E), fontSize = 11.sp)
         // Workspace timeline: hasil import visual dan audio selalu terlihat bersama monitor preview.
