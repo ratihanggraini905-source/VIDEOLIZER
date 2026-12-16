@@ -21,6 +21,7 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
@@ -50,7 +51,8 @@ object VideoExportEngine {
         pasangan: List<PasanganMedia>,
         onStarted: () -> Unit,
         onSuccess: (Uri) -> Unit,
-        onError: (String) -> Unit
+        onError: (String) -> Unit,
+        onProgress: (Int) -> Unit = {}
     ) {
         if (pasangan.isEmpty()) {
             onError("Belum ada pasangan lagu dan visual untuk diekspor.")
@@ -130,9 +132,25 @@ object VideoExportEngine {
             val audioSequence = EditedMediaItemSequence.Builder(audioItems).build()
             val composition = Composition.Builder(videoSequence, audioSequence).build()
 
+            val progressHandler = Handler(Looper.getMainLooper())
+            val progressHolder = ProgressHolder()
+            lateinit var progressPoll: Runnable
+            progressPoll = object : Runnable {
+                override fun run() {
+                    val current = activeTransformer ?: return
+                    val state = current.getProgress(progressHolder)
+                    if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
+                        onProgress(progressHolder.progress.coerceIn(0, 100))
+                    }
+                    if (activeTransformer != null) progressHandler.postDelayed(this, 500L)
+                }
+            }
+
             val listener = object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, result: ExportResult) {
                     activeTransformer = null
+                    progressHandler.removeCallbacks(progressPoll)
+                    onProgress(100)
                     Thread({
                         try {
                             val savedUri = saveToGallery(appContext, temporaryOutput)
@@ -152,6 +170,7 @@ object VideoExportEngine {
                     exception: ExportException
                 ) {
                     activeTransformer = null
+                    progressHandler.removeCallbacks(progressPoll)
                     temporaryOutput.delete()
                     onError("Ekspor gagal: ${exception.localizedMessage ?: "kesalahan pemrosesan media"}")
                 }
@@ -166,6 +185,7 @@ object VideoExportEngine {
             activeTransformer = transformer
             onStarted()
             transformer.start(composition, temporaryOutput.absolutePath)
+            progressHandler.post(progressPoll)
         } catch (error: Exception) {
             activeTransformer = null
             temporaryOutput.delete()
