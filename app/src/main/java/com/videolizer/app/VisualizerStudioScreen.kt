@@ -1,5 +1,14 @@
 package com.videolizer.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,12 +30,15 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,13 +50,44 @@ private val WarnaTeksStudio = Color(0xFFF5F5F5)
 private val WarnaRedupStudio = Color(0xFFAAAEB8)
 
 @Composable
-fun VisualizerStudioScreen(onKembali: () -> Unit) {
+fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
     var gaya by remember { mutableStateOf(GayaVisualizer.BATANG) }
     var warna by remember { mutableStateOf(WarnaEmasStudio) }
     var transparansi by remember { mutableFloatStateOf(0.9f) }
     var sensitivitas by remember { mutableFloatStateOf(1f) }
     var global by remember { mutableStateOf(true) }
     var aktif by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val player = remember { ExoPlayer.Builder(context).build() }
+    var amplitudo by remember { mutableFloatStateOf(0f) }
+    var analyzer by remember { mutableStateOf<AudioSpectrumAnalyzer?>(null) }
+    var sedangDiputar by remember { mutableStateOf(false) }
+
+    fun mulaiPutar() {
+        if (audioUri == null) return
+        player.play()
+        sedangDiputar = true
+        analyzer?.close()
+        analyzer = runCatching {
+            AudioSpectrumAnalyzer(player.audioSessionId) { level -> amplitudo = level }
+        }.getOrNull()
+    }
+
+    val izinAudio = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) mulaiPutar()
+    }
+    LaunchedEffect(audioUri) {
+        if (audioUri != null) {
+            player.setMediaItem(MediaItem.fromUri(audioUri))
+            player.prepare()
+        }
+    }
+    DisposableEffect(player) {
+        onDispose {
+            analyzer?.close()
+            player.release()
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().background(WarnaLatarStudio).padding(18.dp)
@@ -62,7 +105,7 @@ fun VisualizerStudioScreen(onKembali: () -> Unit) {
                 Text("AREA PRATINJAU VISUAL", color = WarnaRedupStudio, modifier = Modifier.padding(12.dp), fontSize = 11.sp)
                 if (aktif) {
                     VisualizerOverlay(
-                        amplitudo = 0.65f,
+                        amplitudo = amplitudo,
                         pengaturan = PengaturanVisualizer(
                             gaya = gaya,
                             warna = warna,
@@ -76,7 +119,28 @@ fun VisualizerStudioScreen(onKembali: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                if (sedangDiputar) {
+                    player.pause()
+                    analyzer?.close()
+                    analyzer = null
+                    amplitudo = 0f
+                    sedangDiputar = false
+                } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    mulaiPutar()
+                } else {
+                    izinAudio.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            enabled = audioUri != null,
+            colors = ButtonDefaults.buttonColors(containerColor = WarnaEmasStudio, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (sedangDiputar) "Jeda Audio Pratinjau" else "Putar Audio Pratinjau", fontSize = 12.sp) }
+        if (audioUri == null) {
+            Text("Tambahkan lagu terlebih dahulu untuk mencoba visualizer dengan audio nyata.", color = WarnaRedupStudio, fontSize = 11.sp)
+        }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text("Aktifkan visualizer", color = WarnaTeksStudio)
             Switch(checked = aktif, onCheckedChange = { aktif = it })
