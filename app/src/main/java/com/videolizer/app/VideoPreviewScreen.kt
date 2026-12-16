@@ -195,7 +195,8 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         }
     }
 
-    val samplePositionMs = ((selectedTiming?.startMs ?: 0L) + audioPlayer.currentPosition.coerceAtLeast(0L))\n    val level = audioLevels.getOrNull((samplePositionMs / 100L).coerceAtMost((audioLevels.size - 1).coerceAtLeast(0).toLong()).toInt()) ?: 0f
+    val samplePositionMs = ((selectedTiming?.startMs ?: 0L) + audioPlayer.currentPosition.coerceAtLeast(0L))
+    val level = audioLevels.getOrNull((samplePositionMs / 100L).coerceAtMost((audioLevels.size - 1).coerceAtLeast(0).toLong()).toInt()) ?: 0f
     Column(Modifier.fillMaxSize().background(Color(0xFF101114)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("PRATINJAU KOMPOSISI", color = Color(0xFFD6B15E), fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text(if (pairs.isEmpty()) "Belum ada pasangan media" else "Memutar seluruh \${pairs.size} klip sesuai urutan proyek", color = Color(0xFFAAAEB8), fontSize = 12.sp)
