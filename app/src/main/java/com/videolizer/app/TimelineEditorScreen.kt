@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -154,13 +153,14 @@ fun TimelineEditorScreen(songs: List<Pair<Uri, String>>, onClose: () -> Unit) {
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onClose,
-        containerColor = Color(0xFF1B1D22),
-        title = { Text("Timeline & Potong Klip", color = Color(0xFFD6B15E)) },
-        text = {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF1B1D22))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Timeline & Potong Klip", color = Color(0xFFD6B15E))
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().background(Color(0xFF1B1D22)),
+                modifier = Modifier.fillMaxWidth().height(360.dp).background(Color(0xFF1B1D22)),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (selectedSong != null) {
@@ -287,15 +287,9 @@ fun TimelineEditorScreen(songs: List<Pair<Uri, String>>, onClose: () -> Unit) {
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { player.pause(); TimelineSettingsStore.save(context, ranges.toMap()); onClose() },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black)
-            ) { Text("Simpan Timeline") }
-        },
-        dismissButton = { TextButton(onClick = { player.pause(); onClose() }) { Text("Batal", color = Color.White) } }
-    )
+            Button(onClick = { player.pause(); TimelineSettingsStore.save(context, ranges.toMap()) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD6B15E), contentColor = Color.Black), modifier = Modifier.fillMaxWidth()) { Text("Simpan Timeline") }
+        }
+    }
 }
 
 private fun formatDuration(ms: Long): String {
