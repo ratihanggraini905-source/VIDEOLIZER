@@ -86,7 +86,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
 
     fun globalPosition(): Long {
         val before = timings.take(selectedIndex).sumOf { it.durationMs }
-        val local = (audioPlayer.currentPosition - (selectedTiming?.startMs ?: 0L)).coerceAtLeast(0L)
+        val local = audioPlayer.currentPosition.coerceAtLeast(0L)
         return (before + local).coerceIn(0L, durationMs)
     }
     fun seekGlobal(targetMs: Long) {
@@ -98,13 +98,13 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
             remaining -= timings[i].durationMs
         }
         val target = timings[targetIndex]
-        audioPlayer.seekTo(targetIndex, target.startMs + remaining.coerceIn(0L, target.durationMs))
+        audioPlayer.seekTo(targetIndex, remaining.coerceIn(0L, target.durationMs))
         selectedIndex = targetIndex
         positionMs = targetMs.coerceIn(0L, durationMs)
     }
     fun stopPreview() {
         audioPlayer.pause()
-        if (timings.isNotEmpty()) audioPlayer.seekTo(0, timings.first().startMs)
+        if (timings.isNotEmpty()) audioPlayer.seekTo(0, 0L)
         videoPlayer.pause()
         videoPlayer.seekTo(0)
         selectedIndex = 0
@@ -142,7 +142,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         }
         audioPlayer.setMediaItems(items, true)
         audioPlayer.prepare()
-        audioPlayer.seekTo(0, ranges.first().startMs)
+        audioPlayer.seekTo(0, 0L)
         ready = true
     }
 
@@ -186,7 +186,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
             if (index != selectedIndex) selectedIndex = index
             positionMs = globalPosition()
             if (isVideo && videoDurationMs > 0L && selectedTiming != null) {
-                val local = (audioPlayer.currentPosition - selectedTiming.startMs).coerceAtLeast(0L)
+                val local = audioPlayer.currentPosition.coerceAtLeast(0L)
                 val target = (selectedTiming.startMs + local) % videoDurationMs
                 if (abs(videoPlayer.currentPosition - target) > 500L) videoPlayer.seekTo(target)
                 if (!videoPlayer.isPlaying) videoPlayer.play()
@@ -195,7 +195,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         }
     }
 
-    val level = audioLevels.getOrNull((audioPlayer.currentPosition.coerceAtLeast(0L) / 100L).toInt()) ?: 0f
+    val samplePositionMs = ((selectedTiming?.startMs ?: 0L) + audioPlayer.currentPosition.coerceAtLeast(0L))\n    val level = audioLevels.getOrNull((samplePositionMs / 100L).coerceAtMost((audioLevels.size - 1).coerceAtLeast(0).toLong()).toInt()) ?: 0f
     Column(Modifier.fillMaxSize().background(Color(0xFF101114)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("PRATINJAU KOMPOSISI", color = Color(0xFFD6B15E), fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text(if (pairs.isEmpty()) "Belum ada pasangan media" else "Memutar seluruh \${pairs.size} klip sesuai urutan proyek", color = Color(0xFFAAAEB8), fontSize = 12.sp)
@@ -249,7 +249,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
             pairs.forEachIndexed { index, pair ->
                 androidx.compose.material3.Surface(
                     modifier = Modifier.width(112.dp)
-                        .clickable { if (timings.getOrNull(index) != null) { audioPlayer.seekTo(index, timings[index].startMs); selectedIndex = index; positionMs = timings.take(index).sumOf { it.durationMs } } },
+                        .clickable { if (timings.getOrNull(index) != null) { audioPlayer.seekTo(index, 0L); selectedIndex = index; positionMs = timings.take(index).sumOf { it.durationMs } } },
                     color = if (index == selectedIndex) Color(0xFFD6B15E) else Color(0xFF414650),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
                 ) {
@@ -266,7 +266,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
             pairs.forEachIndexed { index, pair ->
                 androidx.compose.material3.Surface(
                     modifier = Modifier.width(112.dp)
-                        .clickable { if (timings.getOrNull(index) != null) { audioPlayer.seekTo(index, timings[index].startMs); selectedIndex = index; positionMs = timings.take(index).sumOf { it.durationMs } } },
+                        .clickable { if (timings.getOrNull(index) != null) { audioPlayer.seekTo(index, 0L); selectedIndex = index; positionMs = timings.take(index).sumOf { it.durationMs } } },
                     color = if (index == selectedIndex) Color(0xFF806326) else Color(0xFF343840),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
                 ) {
