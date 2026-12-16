@@ -1,6 +1,10 @@
 package com.videolizer.app
 
 import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -9,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Effects
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -17,6 +22,9 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.ScaleAndRotateTransformation
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -33,7 +41,7 @@ object VideoExportEngine {
 
     @Volatile private var activeTransformer: Transformer? = null
 
-    data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String)
+    data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String, val pengaturan: PengaturanEditorKlip? = null)
 
     fun export(
         context: Context,
@@ -78,6 +86,7 @@ object VideoExportEngine {
                         .build()
                     videoItems += EditedMediaItem.Builder(still)
                         .setFrameRate(30)
+                        .setEffects(createEffects(pair.pengaturan))
                         .build()
                 } else if (mime.startsWith("video/")) {
                     val sourceDurationMs = durationMs(appContext, pair.visual)
@@ -100,6 +109,7 @@ object VideoExportEngine {
                         videoItems += EditedMediaItem.Builder(clip)
                             .setRemoveAudio(true)
                             .setFrameRate(30)
+                            .setEffects(createEffects(pair.pengaturan))
                             .build()
                         remainingMs -= segmentMs
                     }
@@ -159,6 +169,50 @@ object VideoExportEngine {
             temporaryOutput.delete()
             onError(error.localizedMessage ?: "Tidak dapat memulai proses ekspor.")
         }
+    }
+
+
+    private fun createEffects(settings: PengaturanEditorKlip?): Effects {
+        if (settings == null) return Effects(emptyList(), emptyList())
+        val effects = ArrayList<androidx.media3.common.Effect>()
+        if (settings.skalaVisual != 1f || settings.rotasiVisual != 0f) {
+            effects += ScaleAndRotateTransformation.Builder()
+                .setScale(settings.skalaVisual, settings.skalaVisual)
+                .setRotationDegrees(settings.rotasiVisual)
+                .build()
+        }
+        val overlays = ArrayList<androidx.media3.effect.TextureOverlay>()
+        if (settings.teks.isNotBlank()) {
+            val bitmap = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = settings.warnaTeks.toInt()
+                textSize = settings.ukuranTeks.coerceIn(12f, 120f) * 2f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+                setShadowLayer(5f, 2f, 2f, android.graphics.Color.BLACK)
+            }
+            val x = settings.posisiTeksX.coerceIn(0f, 1f) * 1920f
+            val y = settings.posisiTeksY.coerceIn(0f, 1f) * 1080f
+            val lines = ArrayList<String>()
+            var line = ""
+            settings.teks.split(Regex("\\s+")).forEach { word ->
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (paint.measureText(candidate) > 1800f && line.isNotEmpty()) {
+                    lines += line
+                    line = word
+                } else line = candidate
+            }
+            if (line.isNotEmpty()) lines += line
+            val lineHeight = paint.textSize * 1.2f
+            val startY = y - ((lines.size - 1) * lineHeight / 2f)
+            lines.forEachIndexed { index, text ->
+                canvas.drawText(text, x, startY + index * lineHeight, paint)
+            }
+            overlays += BitmapOverlay.createStaticBitmapOverlay(bitmap)
+        }
+        if (overlays.isNotEmpty()) effects += OverlayEffect(overlays)
+        return Effects(emptyList(), effects)
     }
 
     private fun durationMs(context: Context, uri: Uri): Long {
