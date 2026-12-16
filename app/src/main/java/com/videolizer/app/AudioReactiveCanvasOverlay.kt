@@ -21,6 +21,7 @@ class AudioReactiveCanvasOverlay(
     private val timeOffsetMs: Long = 0L
 ) : CanvasOverlay(true) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
         canvas.drawColor(android.graphics.Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
@@ -32,7 +33,9 @@ class AudioReactiveCanvasOverlay(
         val h = canvas.height.toFloat()
         val baseAlpha = (opacity.coerceIn(0f, 1f) * 255f).toInt()
         val sourceColor = argb
-        paint.color = android.graphics.Color.argb(baseAlpha, android.graphics.Color.red(sourceColor), android.graphics.Color.green(sourceColor), android.graphics.Color.blue(sourceColor))
+        val resolvedColor = android.graphics.Color.argb(baseAlpha, android.graphics.Color.red(sourceColor), android.graphics.Color.green(sourceColor), android.graphics.Color.blue(sourceColor))
+        paint.color = resolvedColor
+        fillPaint.color = resolvedColor
         paint.strokeWidth = (h * 0.006f).coerceAtLeast(2f)
         paint.style = Paint.Style.STROKE
         val centerX = w / 2f
@@ -48,8 +51,8 @@ class AudioReactiveCanvasOverlay(
                     when (style) {
                         GayaVisualizer.GARIS -> canvas.drawLine(x, centerY - height, x, centerY + height, paint)
                         GayaVisualizer.CERMIN -> canvas.drawLine(x, centerY - height, x, centerY + height, paint)
-                        GayaVisualizer.TITIK -> canvas.drawCircle(x, centerY - height, (h * 0.006f + height * 0.08f).coerceAtLeast(2f), fillPaint())
-                        else -> canvas.drawRoundRect(x - slot * 0.28f, centerY - height, x + slot * 0.28f, centerY, slot * 0.2f, slot * 0.2f, fillPaint())
+                        GayaVisualizer.TITIK -> canvas.drawCircle(x, centerY - height, (h * 0.006f + height * 0.08f).coerceAtLeast(2f), fillPaint)
+                        else -> canvas.drawRoundRect(x - slot * 0.28f, centerY - height, x + slot * 0.28f, centerY, slot * 0.2f, slot * 0.2f, fillPaint)
                     }
                 }
             }
@@ -83,12 +86,11 @@ class AudioReactiveCanvasOverlay(
                     val x = ((i * 97) % 997) / 997f * w
                     val y = h * (0.35f + ((i * 53) % 613) / 1000f)
                     val radius = (h * 0.003f + level * h * 0.018f * ((i % 5 + 1) / 5f)).coerceAtLeast(1.5f)
-                    canvas.drawCircle(x, y, radius, fillPaint())
+                    canvas.drawCircle(x, y, radius, fillPaint)
                 }
             }
         }
     }
 
-    private fun fillPaint(): Paint = Paint(paint).apply { style = Paint.Style.FILL }
     private fun absSin(value: Float): Float = kotlin.math.abs(sin(value))
 }
