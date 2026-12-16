@@ -79,6 +79,7 @@ private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
     var timelineEditorAktif by remember { mutableStateOf(false) }
+    var previewAktif by remember { mutableStateOf(false) }
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var progresEkspor by remember { mutableStateOf(0) }
@@ -268,6 +269,12 @@ private fun BerandaVideolizer() {
         Spacer(Modifier.height(10.dp))
         Text("Editor dan efek", color = Putih, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Button(
+            onClick = { previewAktif = true },
+            colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { Text("Pratinjau Video  •  Putar / Stop") }
+
+        Button(
             onClick = { bukaStudioVisualizer = true },
             colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
@@ -375,6 +382,19 @@ private fun BerandaVideolizer() {
                     TextButton(onClick = { dialogProyekTerbuka = false }) { Text("Tutup") }
                 }
             )
+        }
+        if (previewAktif) {
+            Dialog(
+                onDismissRequest = { previewAktif = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                VideoPreviewScreen(
+                    audioUri = lagu.firstOrNull()?.uri,
+                    visualUri = visual.firstOrNull()?.uri,
+                    visualName = visual.firstOrNull()?.nama ?: "Belum ada visual",
+                    onClose = { previewAktif = false }
+                )
+            }
         }
         if (timelineEditorAktif) {
             Dialog(
