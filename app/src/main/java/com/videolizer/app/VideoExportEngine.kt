@@ -5,6 +5,8 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -29,6 +31,8 @@ import java.io.IOException
 @UnstableApi
 object VideoExportEngine {
 
+    @Volatile private var activeTransformer: Transformer? = null
+
     data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String)
 
     fun export(
@@ -40,6 +44,11 @@ object VideoExportEngine {
     ) {
         if (pasangan.isEmpty()) {
             onError("Belum ada pasangan lagu dan visual untuk diekspor.")
+            return
+        }
+
+        if (activeTransformer != null) {
+            onError("Ekspor lain masih berjalan. Tunggu sampai proses sebelumnya selesai.")
             return
         }
 
@@ -111,14 +120,18 @@ object VideoExportEngine {
 
             val listener = object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, result: ExportResult) {
-                    try {
-                        val savedUri = saveToGallery(appContext, temporaryOutput)
-                        temporaryOutput.delete()
-                        onSuccess(savedUri)
-                    } catch (error: Exception) {
-                        temporaryOutput.delete()
-                        onError("Video selesai dibuat, tetapi gagal disimpan ke Galeri: ${error.message ?: "kesalahan penyimpanan"}")
-                    }
+                    activeTransformer = null
+                    Thread({
+                        try {
+                            val savedUri = saveToGallery(appContext, temporaryOutput)
+                            temporaryOutput.delete()
+                            Handler(Looper.getMainLooper()).post { onSuccess(savedUri) }
+                        } catch (error: Exception) {
+                            temporaryOutput.delete()
+                            val message = "Video selesai dibuat, tetapi gagal disimpan ke Galeri: ${error.message ?: "kesalahan penyimpanan"}"
+                            Handler(Looper.getMainLooper()).post { onError(message) }
+                        }
+                    }, "VIDEOLIZER-Gallery-Save").start()
                 }
 
                 override fun onError(
@@ -126,8 +139,9 @@ object VideoExportEngine {
                     result: ExportResult,
                     exception: ExportException
                 ) {
+                    activeTransformer = null
                     temporaryOutput.delete()
-                    onError("Ekspor gagal: ${exception.localizedMessage ?: exception.errorCodeName}")
+                    onError("Ekspor gagal: ${exception.localizedMessage ?: "kesalahan pemrosesan media"}")
                 }
             }
 
@@ -137,9 +151,11 @@ object VideoExportEngine {
                 .addListener(listener)
                 .build()
 
+            activeTransformer = transformer
             onStarted()
             transformer.start(composition, temporaryOutput.absolutePath)
         } catch (error: Exception) {
+            activeTransformer = null
             temporaryOutput.delete()
             onError(error.localizedMessage ?: "Tidak dapat memulai proses ekspor.")
         }
