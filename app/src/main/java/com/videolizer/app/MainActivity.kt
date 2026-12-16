@@ -276,7 +276,7 @@ private fun BerandaVideolizer() {
                             audio = lagu[index].uri,
                             visual = visual[index].uri,
                             nama = lagu[index].nama,
-                            pengaturan = if (editorSettings.gunakanGlobal) editorSettings.global else (editorSettings.perKlip[index] ?: editorSettings.global)
+                            pengaturan = if (editorSettings.gunakanGlobal) editorSettings.global else (editorSettings.perKlip[lagu[index].uri.toString()] ?: editorSettings.global)
                         )
                     }
                     VideoExportEngine.export(
@@ -327,6 +327,7 @@ private fun BerandaVideolizer() {
                     jenis = editorAktif ?: "teks",
                     jumlahKlip = lagu.size,
                     namaKlip = lagu.map { it.nama },
+                    clipKeys = lagu.map { it.uri.toString() },
                     onKembali = { editorAktif = null }
                 )
             }
