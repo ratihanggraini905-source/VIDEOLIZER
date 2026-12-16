@@ -276,7 +276,7 @@ private fun BerandaVideolizer() {
                             audio = lagu[index].uri,
                             visual = visual[index].uri,
                             nama = lagu[index].nama,
-                            pengaturan = editorSettings.perKlip[index] ?: editorSettings.global
+                            pengaturan = if (editorSettings.gunakanGlobal) editorSettings.global else (editorSettings.perKlip[index] ?: editorSettings.global)
                         )
                     }
                     VideoExportEngine.export(
