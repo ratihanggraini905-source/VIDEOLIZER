@@ -79,7 +79,7 @@ private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
     var timelineEditorAktif by remember { mutableStateOf(false) }
-    var previewAktif by remember { mutableStateOf(false) }
+    var previewAktif by remember { mutableStateOf(true) }
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var progresEkspor by remember { mutableStateOf(0) }
@@ -127,6 +127,16 @@ private fun BerandaVideolizer() {
 
     val jumlahPasangan = minOf(lagu.size, visual.size)
 
+    if (previewAktif) {
+        VideoPreviewScreen(
+            pairs = (0 until jumlahPasangan).map { index ->
+                PreviewMediaPair(lagu[index].uri, visual[index].uri, lagu[index].nama, visual[index].nama)
+            },
+            onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
+            onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
+            onClose = { previewAktif = false }
+        )
+    } else {
     Column(
         modifier = Modifier.fillMaxSize().background(Latar).padding(horizontal = 18.dp, vertical = 20.dp)
     ) {
@@ -383,24 +393,6 @@ private fun BerandaVideolizer() {
                 }
             )
         }
-        if (previewAktif) {
-            Dialog(
-                onDismissRequest = { previewAktif = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                VideoPreviewScreen(
-                    pairs = (0 until jumlahPasangan).map { index ->
-                        PreviewMediaPair(
-                            audio = lagu[index].uri,
-                            visual = visual[index].uri,
-                            audioName = lagu[index].nama,
-                            visualName = visual[index].nama
-                        )
-                    },
-                    onClose = { previewAktif = false }
-                )
-            }
-        }
         if (timelineEditorAktif) {
             Dialog(
                 onDismissRequest = { timelineEditorAktif = false },
@@ -434,6 +426,7 @@ private fun BerandaVideolizer() {
                 )
             }
         }
+    }
     }
 }
 
