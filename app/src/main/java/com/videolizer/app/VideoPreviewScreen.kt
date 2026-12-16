@@ -54,7 +54,7 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
     val editorSettings = remember(selectedIndex) {
         val project = EditorSettingsStore.load(context)
         if (project.gunakanGlobal) project.global
-        else project.perKlip[selectedIndex.toString()] ?: project.global
+        else project.perKlip[selected?.audio?.toString()] ?: project.global
     }
     val visualizerSettings = remember {
         val saved = runCatching {
