@@ -78,6 +78,7 @@ private data class MediaDipilih(val uri: Uri, val nama: String)
 private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
+    var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
     var statusEkspor by remember { mutableStateOf("") }
     val lagu = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadSongs(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
@@ -214,6 +215,15 @@ private fun BerandaVideolizer() {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         ) { Text("Buka Studio Visualizer") }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            OutlinedButton(onClick = { editorAktif = "teks" }, modifier = Modifier.weight(1f)) {
+                Text("Editor Teks", color = Putih, fontSize = 12.sp)
+            }
+            OutlinedButton(onClick = { editorAktif = "visual" }, modifier = Modifier.weight(1f)) {
+                Text("Editor Visual", color = Putih, fontSize = 12.sp)
+            }
+        }
+
         Button(
             onClick = {
                 if (lagu.isEmpty() || lagu.size != visual.size) {
@@ -263,6 +273,19 @@ private fun BerandaVideolizer() {
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
                 VisualizerStudioScreen(onKembali = { bukaStudioVisualizer = false })
+            }
+        }
+        if (editorAktif != null) {
+            Dialog(
+                onDismissRequest = { editorAktif = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                EditorToolsScreen(
+                    jenis = editorAktif ?: "teks",
+                    jumlahKlip = lagu.size,
+                    namaKlip = lagu.map { it.nama },
+                    onKembali = { editorAktif = null }
+                )
             }
         }
     }
