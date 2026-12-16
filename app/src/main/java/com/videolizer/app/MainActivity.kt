@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.util.UnstableApi
 
 private val Latar = Color(0xFF101114)
 private val Kartu = Color(0xFF1B1D22)
@@ -72,10 +73,13 @@ class MainActivity : ComponentActivity() {
 
 private data class MediaDipilih(val uri: Uri, val nama: String)
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun BerandaVideolizer() {
     val context = LocalContext.current
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
+    var eksporBerjalan by remember { mutableStateOf(false) }
+    var statusEkspor by remember { mutableStateOf("") }
     val lagu = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadSongs(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
     val visual = remember { mutableStateListOf<MediaDipilih>().apply { ProjectStore.loadVisuals(context).forEach { add(MediaDipilih(it.first, it.second)) } } }
 
@@ -209,6 +213,46 @@ private fun BerandaVideolizer() {
             colors = ButtonDefaults.buttonColors(containerColor = Emas, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         ) { Text("Buka Studio Visualizer") }
+
+        Button(
+            onClick = {
+                if (lagu.isEmpty() || lagu.size != visual.size) {
+                    statusEkspor = "Jumlah lagu dan visual harus sama sebelum ekspor."
+                } else if (!eksporBerjalan) {
+                    val pasangan = (0 until jumlahPasangan).map { index ->
+                        VideoExportEngine.PasanganMedia(
+                            audio = lagu[index].uri,
+                            visual = visual[index].uri,
+                            nama = lagu[index].nama
+                        )
+                    }
+                    VideoExportEngine.export(
+                        context = context,
+                        pasangan = pasangan,
+                        onStarted = {
+                            eksporBerjalan = true
+                            statusEkspor = "Sedang merender video. Jangan tutup aplikasi sampai selesai."
+                        },
+                        onSuccess = {
+                            eksporBerjalan = false
+                            statusEkspor = "Berhasil! Video MP4 tersimpan di Galeri > Movies/VIDEOLIZER."
+                        },
+                        onError = { pesan ->
+                            eksporBerjalan = false
+                            statusEkspor = pesan
+                        }
+                    )
+                }
+            },
+            enabled = !eksporBerjalan,
+            colors = ButtonDefaults.buttonColors(containerColor = if (eksporBerjalan) Abu else Emas, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) {
+            Text(if (eksporBerjalan) "Sedang Mengekspor..." else "Ekspor Video MP4")
+        }
+        if (statusEkspor.isNotBlank()) {
+            Text(statusEkspor, color = if (statusEkspor.startsWith("Berhasil")) Emas else Abu, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
+        }
         Text(
             "Impor media dan pasangan otomatis tersedia. Fitur lain dikembangkan bertahap.",
             color = Abu, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp)
