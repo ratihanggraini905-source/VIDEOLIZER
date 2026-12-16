@@ -389,9 +389,14 @@ private fun BerandaVideolizer() {
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
                 VideoPreviewScreen(
-                    audioUri = lagu.firstOrNull()?.uri,
-                    visualUri = visual.firstOrNull()?.uri,
-                    visualName = visual.firstOrNull()?.nama ?: "Belum ada visual",
+                    pairs = (0 until jumlahPasangan).map { index ->
+                        PreviewMediaPair(
+                            audio = lagu[index].uri,
+                            visual = visual[index].uri,
+                            audioName = lagu[index].nama,
+                            visualName = visual[index].nama
+                        )
+                    },
                     onClose = { previewAktif = false }
                 )
             }
