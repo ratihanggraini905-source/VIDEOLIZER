@@ -245,7 +245,8 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF1B1D22)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             pairs.forEachIndexed { index, pair ->
                 androidx.compose.material3.Surface(
-                    modifier = Modifier.weight((timings.getOrNull(index)?.durationMs ?: 1L).coerceAtLeast(1L).toFloat()),
+                    modifier = Modifier.weight((timings.getOrNull(index)?.durationMs ?: 1L).coerceAtLeast(1L).toFloat())
+                        .clickable { if (timings.getOrNull(index) != null) { audioPlayer.seekTo(index, timings[index].startMs); selectedIndex = index; positionMs = timings.take(index).sumOf { it.durationMs } } },
                     color = if (index == selectedIndex) Color(0xFFD6B15E) else Color(0xFF414650),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
                 ) {
@@ -261,7 +262,8 @@ fun VideoPreviewScreen(pairs: List<PreviewMediaPair>, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF1B1D22)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             pairs.forEachIndexed { index, pair ->
                 androidx.compose.material3.Surface(
-                    modifier = Modifier.weight((timings.getOrNull(index)?.durationMs ?: 1L).coerceAtLeast(1L).toFloat()),
+                    modifier = Modifier.weight((timings.getOrNull(index)?.durationMs ?: 1L).coerceAtLeast(1L).toFloat())
+                        .clickable { if (timings.getOrNull(index) != null) { audioPlayer.seekTo(index, timings[index].startMs); selectedIndex = index; positionMs = timings.take(index).sumOf { it.durationMs } } },
                     color = if (index == selectedIndex) Color(0xFF806326) else Color(0xFF343840),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
                 ) {
