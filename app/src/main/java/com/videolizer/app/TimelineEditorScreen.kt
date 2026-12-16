@@ -66,7 +66,7 @@ fun TimelineEditorScreen(songs: List<Pair<Uri, String>>, onClose: () -> Unit) {
                 itemsIndexed(songs, key = { _, item -> item.first.toString() }) { index, song ->
                     val duration = remember(song.first) { TimelineSettingsStore.durationMs(context, song.first) }
                     val current = ranges[song.first.toString()] ?: RentangKlip(0L, duration)
-                    val validDuration = duration >= 1000L
+                    val validDuration = duration > 1000L
                     val start = current.mulaiMs.coerceIn(0L, (duration - 1000L).coerceAtLeast(0L))
                     val end = (if (current.akhirMs <= 0L) duration else current.akhirMs)
                         .coerceIn((start + 1000L).coerceAtMost(duration), duration.coerceAtLeast(1000L))
