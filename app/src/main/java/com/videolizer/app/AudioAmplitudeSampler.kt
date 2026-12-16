@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.Build
 import android.net.Uri
 import java.nio.ByteOrder
 import kotlin.math.sqrt
@@ -63,14 +64,53 @@ object AudioAmplitudeSampler {
                                 val encoding = if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
                                 var sumSquares = 0.0
                                 var count = 0
-                                if (encoding == AudioFormat.ENCODING_PCM_FLOAT) {
-                                    while (pcm.remaining() >= 4) { val v = pcm.float.toDouble(); sumSquares += v * v; count++ }
-                                } else {
-                                    while (pcm.remaining() >= 2) { val v = pcm.short.toDouble() / 32768.0; sumSquares += v * v; count++ }
+                                when (encoding) {
+                                    AudioFormat.ENCODING_PCM_FLOAT -> {
+                                        while (pcm.remaining() >= 4) {
+                                            val v = pcm.float.toDouble().coerceIn(-1.0, 1.0)
+                                            sumSquares += v * v
+                                            count++
+                                        }
+                                    }
+                                    AudioFormat.ENCODING_PCM_8BIT -> {
+                                        while (pcm.remaining() >= 1) {
+                                            val v = ((pcm.get().toInt() and 0xFF) - 128) / 128.0
+                                            sumSquares += v * v
+                                            count++
+                                        }
+                                    }
+                                    AudioFormat.ENCODING_PCM_16BIT -> {
+                                        while (pcm.remaining() >= 2) {
+                                            val v = pcm.short.toDouble() / 32768.0
+                                            sumSquares += v * v
+                                            count++
+                                        }
+                                    }
+                                    else -> {
+                                        if (Build.VERSION.SDK_INT >= 31 && encoding == AudioFormat.ENCODING_PCM_24BIT_PACKED) {
+                                            while (pcm.remaining() >= 3) {
+                                                val b0 = pcm.get().toInt() and 0xFF
+                                                val b1 = pcm.get().toInt() and 0xFF
+                                                val b2 = pcm.get().toInt()
+                                                val signed = (b2 shl 16) or (b1 shl 8) or b0
+                                                val v = (if ((signed and 0x800000) != 0) signed or -0x1000000 else signed) / 8388608.0
+                                                sumSquares += v * v
+                                                count++
+                                            }
+                                        } else if (Build.VERSION.SDK_INT >= 31 && encoding == AudioFormat.ENCODING_PCM_32BIT) {
+                                            while (pcm.remaining() >= 4) {
+                                                val v = pcm.int.toDouble() / 2147483648.0
+                                                sumSquares += v * v
+                                                count++
+                                            }
+                                        } else {
+                                            throw IllegalArgumentException("Format PCM keluaran decoder tidak didukung: $encoding")
+                                        }
+                                    }
                                 }
                                 if (count > 0) {
                                     val rms = sqrt(sumSquares / count.toDouble()).toFloat()
-                                    val normalized = (if (encoding == AudioFormat.ENCODING_PCM_FLOAT) rms * 2.2f else rms * 2.2f).coerceIn(0f, 1f)
+                                    val normalized = (rms * 2.2f).coerceIn(0f, 1f)
                                     val bucket = (info.presentationTimeUs / 100_000L).toInt().coerceAtLeast(0)
                                     bucketValues[bucket] = maxOf(bucketValues[bucket] ?: 0f, normalized)
                                 }
