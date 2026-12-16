@@ -23,17 +23,18 @@ object AudioAmplitudeSampler {
                 val candidate = extractor.getTrackFormat(i)
                 if (candidate.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) { audioTrack = i; format = candidate; break }
             }
-            require(audioTrack >= 0 && format != null) { "Audio tidak memiliki track yang dapat dibaca." }
+            require(audioTrack >= 0) { "Audio tidak memiliki track yang dapat dibaca." }
+            val audioFormat = format ?: throw IllegalArgumentException("Format audio tidak dapat dibaca.")
             extractor.selectTrack(audioTrack)
-            codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-            codec.configure(format, null, null, 0)
+            codec = MediaCodec.createDecoderByType(audioFormat.getString(MediaFormat.KEY_MIME)!!)
+            codec.configure(audioFormat, null, null, 0)
             codec.start()
             codecStarted = true
             val info = MediaCodec.BufferInfo()
             val bucketValues = HashMap<Int, Float>()
             var inputDone = false
             var outputDone = false
-            var outputFormat = format
+            var outputFormat = audioFormat
             var loops = 0
             while (!outputDone && loops++ < 2_000_000) {
                 if (!inputDone) {
