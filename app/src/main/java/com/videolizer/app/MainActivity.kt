@@ -439,7 +439,6 @@ private fun BerandaVideolizer() {
             }
         }
     }
-    }
 }
 
 private fun namaBerkas(context: android.content.Context, uri: Uri): String {
