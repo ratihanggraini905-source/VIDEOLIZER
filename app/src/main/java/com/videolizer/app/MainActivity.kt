@@ -80,6 +80,7 @@ private fun BerandaVideolizer() {
     var bukaStudioVisualizer by remember { mutableStateOf(false) }
     var editorAktif by remember { mutableStateOf<String?>(null) }
     var eksporBerjalan by remember { mutableStateOf(false) }
+    var progresEkspor by remember { mutableStateOf(0) }
     var statusEkspor by remember { mutableStateOf("") }
     var dialogProyekTerbuka by remember { mutableStateOf(false) }
     val daftarProyek = remember { mutableStateListOf<String>().apply { addAll(ProjectStore.listNamedProjects(context)) } }
@@ -299,7 +300,8 @@ private fun BerandaVideolizer() {
                         pasangan = pasangan,
                         onStarted = {
                             eksporBerjalan = true
-                            statusEkspor = "Sedang merender video. Jangan tutup aplikasi sampai selesai."
+                            progresEkspor = 0
+                            statusEkspor = "Menyiapkan proses render..."
                         },
                         onSuccess = {
                             eksporBerjalan = false
@@ -308,6 +310,10 @@ private fun BerandaVideolizer() {
                         onError = { pesan ->
                             eksporBerjalan = false
                             statusEkspor = pesan
+                        },
+                        onProgress = { persen ->
+                            progresEkspor = persen
+                            statusEkspor = "Sedang merender video: $persen%. Jangan tutup aplikasi sampai selesai."
                         }
                     )
                 }
