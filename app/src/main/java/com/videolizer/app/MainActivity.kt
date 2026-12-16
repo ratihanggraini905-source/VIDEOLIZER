@@ -270,11 +270,13 @@ private fun BerandaVideolizer() {
                 if (lagu.isEmpty() || lagu.size != visual.size) {
                     statusEkspor = "Jumlah lagu dan visual harus sama sebelum ekspor."
                 } else if (!eksporBerjalan) {
+                    val editorSettings = EditorSettingsStore.load(context)
                     val pasangan = (0 until jumlahPasangan).map { index ->
                         VideoExportEngine.PasanganMedia(
                             audio = lagu[index].uri,
                             visual = visual[index].uri,
-                            nama = lagu[index].nama
+                            nama = lagu[index].nama,
+                            pengaturan = editorSettings.perKlip[index] ?: editorSettings.global
                         )
                     }
                     VideoExportEngine.export(
