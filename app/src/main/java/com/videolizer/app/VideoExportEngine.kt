@@ -1,0 +1,194 @@
+package com.videolizer.app
+
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
+import androidx.media3.common.util.UnstableApi
+import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
+
+/**
+ * Ekspor pasangan lagu + foto/video menjadi satu MP4.
+ *
+ * Foto ditahan selama durasi lagu. Video pendek diulang dari awal agar durasi
+ * visual tetap mengikuti lagu. Audio asli video sumber dibuang; hanya MP3
+ * yang dipilih pengguna menjadi audio hasil.
+ */
+@UnstableApi
+object VideoExportEngine {
+
+    data class PasanganMedia(val audio: Uri, val visual: Uri, val nama: String)
+
+    fun export(
+        context: Context,
+        pasangan: List<PasanganMedia>,
+        onStarted: () -> Unit,
+        onSuccess: (Uri) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (pasangan.isEmpty()) {
+            onError("Belum ada pasangan lagu dan visual untuk diekspor.")
+            return
+        }
+
+        val appContext = context.applicationContext
+        val temporaryOutput = File(appContext.cacheDir, "videolizer-${System.currentTimeMillis()}.mp4")
+
+        try {
+            val audioItems = ArrayList<EditedMediaItem>()
+            val videoItems = ArrayList<EditedMediaItem>()
+
+            pasangan.forEachIndexed { index, pair ->
+                val audioDurationMs = durationMs(appContext, pair.audio)
+                require(audioDurationMs > 0L) {
+                    "Durasi lagu ke-${index + 1} tidak dapat dibaca. Pastikan berkas audio dapat dibuka."
+                }
+
+                val audioMedia = MediaItem.fromUri(pair.audio)
+                audioItems += EditedMediaItem.Builder(audioMedia)
+                    .setRemoveVideo(true)
+                    .build()
+
+                val mime = appContext.contentResolver.getType(pair.visual).orEmpty()
+                if (mime.startsWith("image/")) {
+                    val still = MediaItem.Builder()
+                        .setUri(pair.visual)
+                        .setImageDurationMs(audioDurationMs)
+                        .build()
+                    videoItems += EditedMediaItem.Builder(still)
+                        .setFrameRate(30)
+                        .build()
+                } else if (mime.startsWith("video/")) {
+                    val sourceDurationMs = durationMs(appContext, pair.visual)
+                    require(sourceDurationMs > 0L) {
+                        "Durasi video visual ke-${index + 1} tidak dapat dibaca."
+                    }
+
+                    var remainingMs = audioDurationMs
+                    while (remainingMs > 0L) {
+                        val segmentMs = minOf(sourceDurationMs, remainingMs)
+                        val clip = MediaItem.Builder()
+                            .setUri(pair.visual)
+                            .setClippingConfiguration(
+                                MediaItem.ClippingConfiguration.Builder()
+                                    .setStartPositionMs(0L)
+                                    .setEndPositionMs(segmentMs)
+                                    .build()
+                            )
+                            .build()
+                        videoItems += EditedMediaItem.Builder(clip)
+                            .setRemoveAudio(true)
+                            .setFrameRate(30)
+                            .build()
+                        remainingMs -= segmentMs
+                    }
+                } else {
+                    throw IllegalArgumentException(
+                        "Format visual pasangan ke-${index + 1} tidak dikenali. Pilih foto JPG/PNG atau video yang didukung Android."
+                    )
+                }
+            }
+
+            require(videoItems.isNotEmpty() && audioItems.isNotEmpty()) {
+                "Susunan media belum lengkap."
+            }
+
+            val videoSequence = EditedMediaItemSequence.withVideoFrom(videoItems)
+            val audioSequence = EditedMediaItemSequence.withAudioFrom(audioItems)
+            val composition = Composition.Builder(videoSequence, audioSequence).build()
+
+            val listener = object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, result: ExportResult) {
+                    try {
+                        val savedUri = saveToGallery(appContext, temporaryOutput)
+                        temporaryOutput.delete()
+                        onSuccess(savedUri)
+                    } catch (error: Exception) {
+                        temporaryOutput.delete()
+                        onError("Video selesai dibuat, tetapi gagal disimpan ke Galeri: ${error.message ?: "kesalahan penyimpanan"}")
+                    }
+                }
+
+                override fun onError(
+                    composition: Composition,
+                    result: ExportResult,
+                    exception: ExportException
+                ) {
+                    temporaryOutput.delete()
+                    onError("Ekspor gagal: ${exception.localizedMessage ?: exception.errorCodeName}")
+                }
+            }
+
+            val transformer = Transformer.Builder(appContext)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .addListener(listener)
+                .build()
+
+            onStarted()
+            transformer.start(composition, temporaryOutput.absolutePath)
+        } catch (error: Exception) {
+            temporaryOutput.delete()
+            onError(error.localizedMessage ?: "Tidak dapat memulai proses ekspor.")
+        }
+    }
+
+    private fun durationMs(context: Context, uri: Uri): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+        } catch (_: RuntimeException) {
+            0L
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun saveToGallery(context: Context, source: File): Uri {
+        if (!source.exists() || source.length() == 0L) {
+            throw IOException("Berkas hasil ekspor kosong.")
+        }
+
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, "VIDEOLIZER_${System.currentTimeMillis()}.mp4")
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/VIDEOLIZER")
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+        }
+
+        val resolver = context.contentResolver
+        val destination = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("Android tidak dapat membuat berkas di Galeri.")
+
+        try {
+            resolver.openOutputStream(destination, "w")?.use { output ->
+                FileInputStream(source).use { input -> input.copyTo(output) }
+            } ?: throw IOException("Tidak dapat membuka lokasi penyimpanan Galeri.")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
+                resolver.update(destination, ready, null, null)
+            }
+            return destination
+        } catch (error: Exception) {
+            resolver.delete(destination, null, null)
+            throw error
+        }
+    }
+}
