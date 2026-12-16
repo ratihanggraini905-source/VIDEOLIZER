@@ -137,7 +137,6 @@ private fun BerandaVideolizer() {
             },
             onImportAudio = { pemilihLagu.launch(arrayOf("audio/mpeg", "audio/*")) },
             onImportVisual = { pemilihVisual.launch(arrayOf("image/*", "video/*")) },
-            onClose = { },
             modifier = Modifier.fillMaxWidth().height(560.dp),
             showTransportControls = true
         )
