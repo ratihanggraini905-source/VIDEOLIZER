@@ -60,7 +60,6 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
     var warna by remember { mutableStateOf(Color(saved.optLong("warna", 0xFFD6B15E))) }
     var transparansi by remember { mutableFloatStateOf(saved.optDouble("transparansi", 0.9).toFloat()) }
     var sensitivitas by remember { mutableFloatStateOf(saved.optDouble("sensitivitas", 1.0).toFloat()) }
-    var global by remember { mutableStateOf(saved.optBoolean("global", true)) }
     var aktif by remember { mutableStateOf(saved.optBoolean("aktif", true)) }
     val player = remember { ExoPlayer.Builder(context).build() }
     var amplitudo by remember { mutableFloatStateOf(0f) }
@@ -108,13 +107,13 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
         }
     }
 
-    LaunchedEffect(gaya, warna, transparansi, sensitivitas, global, aktif) {
+    LaunchedEffect(gaya, warna, transparansi, sensitivitas, aktif) {
         val data = JSONObject()
             .put("gaya", gaya.name)
             .put("warna", warna.value.toLong())
             .put("transparansi", transparansi)
             .put("sensitivitas", sensitivitas)
-            .put("global", global)
+            .put("global", true)
             .put("aktif", aktif)
         prefs.edit().putString("settings", data.toString()).apply()
     }
@@ -123,7 +122,7 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
         modifier = Modifier.fillMaxSize().background(WarnaLatarStudio).padding(18.dp)
     ) {
         Text("Studio Visualizer", color = WarnaEmasStudio, fontSize = 24.sp)
-        Text("Pilih gaya, lalu geser overlay pada area pratinjau.", color = WarnaRedupStudio, fontSize = 13.sp)
+        Text("Pilih gaya. Pengaturan diterapkan ke seluruh lagu dalam proyek.", color = WarnaRedupStudio, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
 
         Card(
@@ -141,7 +140,7 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
                             warna = warna,
                             transparansi = transparansi,
                             sensitivitas = sensitivitas,
-                            global = global
+                            global = true
                         ),
                         modifier = Modifier.padding(top = 28.dp, start = 10.dp)
                     )
@@ -175,11 +174,6 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
             Text("Aktifkan visualizer", color = WarnaTeksStudio)
             Switch(checked = aktif, onCheckedChange = { aktif = it })
         }
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("Terapkan ke semua lagu", color = WarnaTeksStudio, fontSize = 13.sp)
-            Switch(checked = global, onCheckedChange = { global = it })
-        }
-
         Text("10 jenis visualizer", color = WarnaTeksStudio, fontSize = 17.sp)
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
