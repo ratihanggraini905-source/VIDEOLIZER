@@ -165,7 +165,7 @@ object VideoExportEngine {
                         .build()
                     videoItems += EditedMediaItem.Builder(still)
                         .setFrameRate(30)
-                        .setEffects(createEffects(pair.pengaturan, visualizerSettings, audioLevels.getOrNull(index), 0L))
+                        .setEffects(createEffects(pair.pengaturan, visualizerSettings, audioLevels.getOrNull(index), trimStartMs))
                         .build()
                 } else if (mime.startsWith("video/")) {
                     val sourceDurationMs = durationMs(appContext, pair.visual)
@@ -191,7 +191,7 @@ object VideoExportEngine {
                         videoItems += EditedMediaItem.Builder(clip)
                             .setRemoveAudio(true)
                             .setFrameRate(30)
-                            .setEffects(createEffects(pair.pengaturan, visualizerSettings, audioLevels.getOrNull(index), segmentOffsetMs))
+                            .setEffects(createEffects(pair.pengaturan, visualizerSettings, audioLevels.getOrNull(index), trimStartMs + segmentOffsetMs))
                             .build()
                         remainingMs -= segmentMs
                         segmentOffsetMs += segmentMs
