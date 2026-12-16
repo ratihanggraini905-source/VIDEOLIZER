@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONObject
 
 private val WarnaLatarStudio = Color(0xFF101114)
 private val WarnaKartuStudio = Color(0xFF1B1D22)
@@ -51,13 +52,15 @@ private val WarnaRedupStudio = Color(0xFFAAAEB8)
 
 @Composable
 fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
-    var gaya by remember { mutableStateOf(GayaVisualizer.BATANG) }
-    var warna by remember { mutableStateOf(WarnaEmasStudio) }
-    var transparansi by remember { mutableFloatStateOf(0.9f) }
-    var sensitivitas by remember { mutableFloatStateOf(1f) }
-    var global by remember { mutableStateOf(true) }
-    var aktif by remember { mutableStateOf(true) }
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("videolizer_visualizer", android.content.Context.MODE_PRIVATE) }
+    val saved = remember { runCatching { JSONObject(prefs.getString("settings", "{}") ?: "{}") }.getOrDefault(JSONObject()) }
+    var gaya by remember { mutableStateOf(runCatching { GayaVisualizer.valueOf(saved.optString("gaya", "BATANG")) }.getOrDefault(GayaVisualizer.BATANG)) }
+    var warna by remember { mutableStateOf(Color(saved.optLong("warna", 0xFFD6B15E))) }
+    var transparansi by remember { mutableFloatStateOf(saved.optDouble("transparansi", 0.9).toFloat()) }
+    var sensitivitas by remember { mutableFloatStateOf(saved.optDouble("sensitivitas", 1.0).toFloat()) }
+    var global by remember { mutableStateOf(saved.optBoolean("global", true)) }
+    var aktif by remember { mutableStateOf(saved.optBoolean("aktif", true)) }
     val player = remember { ExoPlayer.Builder(context).build() }
     var amplitudo by remember { mutableFloatStateOf(0f) }
     var analyzer by remember { mutableStateOf<AudioSpectrumAnalyzer?>(null) }
@@ -87,6 +90,17 @@ fun VisualizerStudioScreen(onKembali: () -> Unit, audioUri: Uri? = null) {
             analyzer?.close()
             player.release()
         }
+    }
+
+    LaunchedEffect(gaya, warna, transparansi, sensitivitas, global, aktif) {
+        val data = JSONObject()
+            .put("gaya", gaya.name)
+            .put("warna", warna.value.toLong())
+            .put("transparansi", transparansi)
+            .put("sensitivitas", sensitivitas)
+            .put("global", global)
+            .put("aktif", aktif)
+        prefs.edit().putString("settings", data.toString()).apply()
     }
 
     Column(
